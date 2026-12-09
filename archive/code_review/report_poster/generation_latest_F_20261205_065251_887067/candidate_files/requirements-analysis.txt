@@ -1,0 +1,25 @@
+# CPU-only requirements for reproducible analysis, statistics, plotting, report notes, and unit tests.
+# Compatible with Python >= 3.10.
+#
+# Separation of environments:
+# - Ordinary result collection (`collect_results.py`), statistical aggregation (`compute_statistics.py`),
+#   headless plotting (`make_figures.py`), report/poster note synthesis (`build_report_assets.py`),
+#   and synthetic contract tests (`test_analysis.py`) require ONLY the CPU packages below.
+# - No PyTorch, torch_xla, MMSegmentation, MMEngine, MMCV, TPU drivers, or external/course API SDKs
+#   are included or required for CPU analysis.
+#
+# Optional frozen-checkpoint inference (`evaluate_checkpoints.py` or `build_report_assets.py evaluate`):
+# - Runs in an isolated subprocess against an explicit per-experiment `--runtime-dir` (or configured
+#   `runtime_mappings.experiments.<exp>.runtime_dir`) and requires a compatible training runtime:
+#     * mmsegmentation==1.2.2
+#     * mmengine>=0.5,<1.0 (0.10.7 in packaged requirements_mmseg.txt / constraints_vm.txt)
+#     * compiled mmcv>=2.0,<2.2 (e.g., mmcv==2.1.0 built with ops; mmcv-lite is NOT a valid substitute)
+#     * matched PyTorch stack (e.g., torch==2.6.0, torch_xla==2.6.0, numpy==1.26.4 on the TPU VM,
+#       or the exact standalone runtime used by Experiment A when evaluating A checkpoints)
+# - Installation and runtime compatibility of these packages on a target machine must be verified
+#   locally (e.g., via `python check_environment.py --device cpu` or `--device tpu`); this file does
+#   not claim that installation was tested.
+
+numpy>=1.26.0,<2.3.0
+matplotlib>=3.7.0,<3.11.0
+Pillow>=10.0.0,<13.0.0

@@ -1,0 +1,179 @@
+最终实验方案：基于 U-Net 的屋顶分割、半监督学习与 NC 跨域评估
+
+一、研究目标
+使用 SpaceNet Vegas 数据训练建筑/屋顶代理分割模型，研究：
+1. 在标注有限时，半监督学习是否优于仅使用少量标签的监督学习。
+2. SimCLR 自监督预训练是否进一步改善分割效果。
+3. Vegas 上训练的模型在 NC 未见地区的泛化效果。
+4. 利用 NC 无标签训练图片进行域适应后，是否改善 NC 留出地区的效果。
+标签来自建筑 footprint，是屋顶的代理标签；本实验不是太阳能板识别，也不是精确屋顶边界标注。
+
+二、模型与方法
+主模型：U-Net。
+首轮使用 MMSegmentation 原生 U-Net + FCNHead 跑通流程。
+半监督方法：Mean Teacher，Student 通过梯度更新，Teacher 通过 Student 参数的指数移动平均（EMA）更新。
+可选扩展：SimCLR 预训练 U-Net 的下采样编码器，再迁移到结构完全相同的 U-Net；不能直接将 ResNet-50 权重加载到原生 U-Net。
+如需与仓库原计划的 DeepLabV3+ R-50 比较，另建 ResNet-50 编码器的 U-Net，并保持两者编码器定义一致；该扩展不与原生 U-Net 实验混为同一组。
+
+三、数据划分及标签处理
+1. Vegas 数据根目录：data/processed/spacenet_vegas。
+   沿用已有 images/{train,val,test}、masks/{train,val,test}、split.csv 和 stats.json。
+   仓库 README 记录开发子集约 120 张，train/val/test 为 91/20/9；实际数量以本地检查为准。
+2. 先保留原有地理划分，再在 Vegas train 内以固定随机种子划分：
+   L：20% 有标签图片；U：其余 80% 无标签图片。
+   U 分支不得读取 mask，保存划分清单供所有实验复用。
+   首轮跑通后可增加较低标签比例；使用至少 3 个随机种子考察稳定性。
+3. 原始 mask 为背景 0、建筑 255。保留原文件，另生成 masks_mmseg/：
+   背景 0、建筑 1；reduce_zero_label=False，num_classes=2。
+   255 仅用于 padding、低置信度伪标签或其他真正需要忽略的像素。
+4. NC 数据根目录：data/processed/nc，先核对本地文件与 split.csv。
+   按仓库原有设计：Raleigh 为训练部分，Durham 为验证部分，Charlotte 为最终留出测试部分。
+   核实城市及空间重叠情况后再使用，不重新随机混合所有城市的图片。
+5. NC mask 若已由 prepare_nc.py 生成，可在训练时隐藏、评估时使用。
+   NC 无标签训练分支不读取 mask；不能把“训练不用标签”误写成“数据没有标签”。
+
+四、实验分组
+所有同类对照使用相同模型结构、标签划分、分割训练预算和评估代码。
+
+A：少标签监督基线
+   初始化：随机初始化。
+   训练：仅 Vegas L，使用真实 mask。
+   作用：衡量少量标签下的基础表现。
+
+B：Vegas 半监督
+   初始化：与 A 相同。
+   训练：Vegas L + U，使用 Mean Teacher。
+   作用：与 A 比较，检验 Vegas 无标签数据的价值。
+
+C：SimCLR + 少标签监督（扩展）
+   预训练：仅用 Vegas train 的 L + U 图片，不使用标签。
+   微调：仅 Vegas L，使用真实 mask。
+   作用：与 A 比较，检验自监督预训练的价值。
+
+D：SimCLR + Vegas 半监督（扩展）
+   初始化：与 C 使用同一份 SimCLR 编码器权重。
+   训练：Vegas L + U，使用 Mean Teacher。
+   作用：与 B、C 比较，检验组合收益。
+
+E：全标签监督参考
+   初始化：与 A 相同。
+   训练：全部 Vegas train 及其真实标签。
+   作用：提供全标签参考水平，不保证一定是性能上界。
+
+F：NC 无监督域适应
+   初始化：固定使用 B 的 Vegas 验证集最佳 checkpoint。
+   训练：Vegas L 提供监督信号，NC Raleigh 图片提供无标签信号。
+   使用 Mean Teacher，NC mask 不参与训练。
+   作用：与 B 的 NC 直接预测结果比较，检验目标域适应的收益。
+   为控制额外训练计算量，增加 B-continued：从同一 B checkpoint 出发，
+   继续 Vegas 半监督训练相同迭代数，再与 F 比较。
+   后续若扩展至 D，按相同原则独立增加 D 的域适应及继续训练对照。
+
+五、Mean Teacher 训练细节
+有标签分支：Student 预测与真实 mask 计算监督损失。
+无标签分支：Teacher 弱增强预测生成伪标签；Student 强增强预测学习伪标签。
+总损失：L_total = L_sup + lambda_u(t) * L_unsup。
+第一版 L_sup 使用两类交叉熵；CE + Dice 作为后续一致配置的消融项。
+L_unsup 仅对高置信度像素计算交叉熵；低置信度像素设为 255。
+lambda_u 在训练前期逐渐增加，先让模型学到基本分割能力。
+第一版 Teacher 与 Student 共享几何变换，只在颜色增强强度上区分，保证像素对齐。
+若后续使用不同几何变换或 CutMix，必须同步变换伪标签与有效像素掩码。
+Teacher 使用停止梯度和评估模式；明确处理归一化缓冲区及 EMA 更新逻辑。
+记录伪标签有效像素比例、建筑像素比例、监督/无监督损失，防止只学背景。
+整批无有效伪标签时，无监督损失应安全返回零，不产生 NaN。
+阈值、EMA 系数和无监督损失权重作为待验证超参数，不预设为已经验证的最优值。
+
+六、NC 的两类评估协议
+协议 1：直接跨域测试
+   A/B/C/D/E 均不使用任何 NC 图片参与训练或 SimCLR。
+   所有模型只根据 Vegas val 选择 checkpoint 和超参数。
+   在固定 NC 留出集上预测，主要结果使用 Charlotte。
+   此结果衡量 Vegas 到 NC 未见地区的泛化。
+
+协议 2：NC 无监督域适应
+   F 仅使用 NC Raleigh 图片进行无标签适应。
+   主方案沿用 Vegas val 选模，事先固定域适应预算，不使用 NC 标签调参。
+   Charlotte 图片与标签均不进入训练、预训练或模型选择。
+   如果使用 Durham 标签调参或选模，必须单独声明为“使用目标域验证标签”的协议，
+   不能与完全不使用 NC 标签的主方案混报。
+   两类协议最终在同一 Charlotte 留出集上比较。
+
+七、评估指标与可视化
+有参考 mask 时：
+   主指标：建筑类别 IoU。
+   辅指标：建筑 Dice/F1、precision、recall；可附 mIoU，不能仅报告总体像素准确率。
+   各实验使用一致的预测规则，阈值不得根据测试集调整。
+   报告各随机种子的结果及均值、标准差。
+   如计算置信区间，优先按空间块重采样，避免把相邻像素当成独立样本。
+无参考 mask 时：
+   只能进行可视化和人工检查，不能报告可信的 IoU/Dice。
+   概率图和模型置信度不等同于准确率。
+可视化交付：
+   固定同一批 NC 样本，展示原图、参考 mask（若有）、预测 mask、轮廓叠加图和建筑概率图。
+   同时展示典型样本与失败案例，关注漏检小建筑、道路误检、停车场误检和边界偏移。
+   测试结果用于最终报告，不据此反复调整模型。
+
+八、运行顺序与验收
+1. 核对数据存在、图片/标签一一对应、尺寸一致、标签值合法和地理划分。
+2. 生成 0/1 mask 和固定 L/U 清单；验证无标签分支确实不读取 mask。
+3. 固定并记录 Python、PyTorch、CUDA、MMCV、MMEngine、MMSegmentation 兼容环境。
+4. 跑通 A：20 次迭代冒烟测试、验证、checkpoint 保存/恢复、推理。
+5. 在 4–8 张训练图片上执行过拟合检查，验证模型能学习建筑。
+6. 跑通 B，验证 EMA 更新、像素对齐、置信度筛选及日志。
+7. 完成 A/B/E；条件允许时完成 C/D。
+8. 固定训练与选择方案后执行 NC 直接跨域评估。
+9. 完成 F 与继续训练对照，在同一 NC 留出集上比较。
+10. 汇总指标、配置、环境、日志和预测图，不把未运行的步骤写成已验证结果。
+
+初始分割训练设置（仅为起点）：
+   crop 512×512；batch size 从 4 起按显存调整；首轮 4,000 次迭代，每 200 次验证。
+   半监督训练分别记录 labeled/unlabeled batch size 和实际处理的图片数量。
+   batch size、优化器、学习率、训练预算在验证后固定，不能针对测试集调整。
+   单卡小 batch 时检查归一化层兼容性；不要假定所有官方多卡配置可原样运行。
+   显存不足时降低 batch 或 crop，并同步修改各对照实验。
+
+优化器统一要求（2026-12-03 更新）：
+   A/B/C/D/E/F 及 B-continued 的分割训练统一使用 torch.optim.SGD。
+   当前基线：lr=0.001、momentum=0.0、dampening=0.0、weight_decay=0.0001、
+   nesterov=False、foreach=False；不使用 AdamW，也不使用 eps/betas。
+   学习率沿用逐步 polynomial 衰减：lr(step)=lr0*(1-(step-1)/max_iters)^0.9；
+   当前无 warmup。每步清空梯度、反向传播一次、参数更新一次。
+   此配置是稳定运行起点，不是已验证的最优参数；通过 smoke 和小样本过拟合测试后，
+   仅用 Vegas val 确定最终学习率、裁剪尺寸、batch 和预算，并对同类对照统一固定。
+   Mean Teacher 中仅 Student 使用 SGD；Teacher 通过 EMA 更新，不设置独立优化器。
+   C/D 的 SimCLR 预训练也采用 SGD；预训练学习率、动量和调度需单独记录，
+   仅在 Vegas 训练/验证范围确定；C/D 共享同一预训练 checkpoint 和预训练配置。
+   从预训练或 B checkpoint 开始新阶段时，仅迁移所需模型权重，重新创建 SGD。
+   F 与 B-continued 从同一 B 权重开始，均重建 SGD、重置阶段调度，采用相同额外预算。
+   恢复中断的同一运行才加载 SGD optimizer state 和迭代数，并校验优化器、调度、模型及数据配置。
+   禁止将 AdamW 状态加载到 SGD；缺少优化器配置元数据的旧 checkpoint 不作为 --resume 输入。
+   run_config.json 和 checkpoint 必须记录优化器名称、初始学习率、动量、weight_decay、
+   dampening、nesterov、foreach，以及学习率调度和训练预算。
+   去除临时逐层梯度、二阶矩、参数扫描与大批量 CPU 拷贝诊断；保留基础数据合法性、
+   有效标签和非有限损失检查，不通过删除所有检查或截断负二阶矩掩盖异常。
+   已观察到当前 TPU 环境 AdamW 二阶矩负值与参数 NaN，用户报告 SGD 测试未复现；
+   根因未确认，不将其表述为已证实的梯度爆炸或 XLA 编译器缺陷。
+
+九、数据质量与结论限制
+1. 现有 SpaceNet 预处理代码从全部下载图片估计百分位拉伸参数。
+   正式实验应先划分数据，仅在训练分区估计参数，再用于验证/测试。
+   若只使用既有 PNG 且无法重新预处理，需要披露这一限制。
+2. 现有 block split 不等于已经落实空间缓冲。应检查并实现需要的空间隔离，
+   若调整划分则对所有实验统一更新、保存新版本并重新统计。
+3. 120 张开发子集适合验证流程；样本较少时 SimCLR 和半监督不保证提升。
+4. NC 与 Vegas 存在地域、影像条件及标注差异，跨域性能下降应结合失败案例分析。
+5. Footprint 指标反映与建筑代理标签的一致性，不代表真实屋顶面积或太阳能容量已验证。
+
+十、预期交付
+数据检查报告、训练环境锁定文件、标签转换脚本、L/U 划分清单、模型配置、
+Mean Teacher 训练实现、可选 SimCLR 实现、训练/验证/测试/恢复命令、
+各组最佳 checkpoint、指标汇总表、NC 预测对比图和中文运行说明。
+
+方案状态
+本文件总结实验设计；用户已报告实验 A 的 SGD 测试未复现 NaN，但正式 A–F 对照、
+完整精度结果及优化器根因尚未验证。本次修改未在 TPU 上执行训练。
+依据此前读取的仓库代码及本次讨论制定，实施时需重新核对实际数据与运行环境。
+
+参考入口
+项目：https://github.com/Parautilitarian/Roof-Solar-Segmentation
+MMSegmentation：https://github.com/open-mmlab/mmsegmentation

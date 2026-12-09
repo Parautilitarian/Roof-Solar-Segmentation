@@ -1,0 +1,70 @@
+{
+  "experiment": "B_continued",
+  "seed": 42,
+  "rule": "secondary",
+  "protocol": 1,
+  "checkpoint": "/mnt/group/roof_solar/results/formal_v3.2_final/exp_B_continued/seed_42/formal/best_model.pth",
+  "state_key": "state_dict",
+  "id": "B_continued__seed42__secondary",
+  "domain": "NY",
+  "checkpoint_sha256": "ec590d3d4491bd0a7663fc1795e81513bfea74065278cc007ddfa09ca3bf1c7b",
+  "settings": {
+    "tile": 512,
+    "stride": 256,
+    "threshold": 0.5,
+    "coverage": 0.5,
+    "size_bins": [
+      161.0,
+      305.3333333333321
+    ]
+  },
+  "data_signature": {
+    "split.csv": "44583975e3742679979ce4258c5887a1ba5655845e1b6575e7ab820a20fec299",
+    "pv_dataset.json": "b6d060d3ff67a5f7b8a552f8274162556f15863a0bb8e82b8c9fc32305ebac8f",
+    "stats.json": "526114d9466dc36678a86ceb5b9b2292e55425aca273a8cab32528e9ff10fa82",
+    "metadata.jsonl": "f477b80091ed9d519c22a8d5f7837ee1dc455043c321342d4c86fe75dde2936e",
+    "adaptation_images.json": "4313e8313796733f23bb0bb0f79fef862374a804a558c79d91673e601622f4c0",
+    "test_samples.json": "7b34727ce9957c5a6a5d39e67449ef3506053d231fc271db27dbb818aa126324"
+  },
+  "metrics": {
+    "pv_iou": 0.07773461563046977,
+    "pv_dice": 0.14425557925500124,
+    "pv_f1": 0.14425557925500124,
+    "pv_precision": 0.2957431878768915,
+    "pv_recall": 0.09539281554824201,
+    "miou": 0.5383279283004568,
+    "tp": 190925,
+    "fp": 454652,
+    "fn": 1810536,
+    "tn": 2097543887,
+    "samples": 336,
+    "array_recall": 0.05020215633423181,
+    "array_precision": 0.16248757318016127,
+    "array_recall_by_size": {
+      "small": 0.034512698068157155,
+      "medium": 0.06241830065359477,
+      "large": 0.07841552142279709
+    },
+    "array_counts": {
+      "n_ref": 8904,
+      "n_ref_detected": 447,
+      "n_pred": 18106,
+      "n_pred_correct": 2942,
+      "n_ref_by_bin": [
+        4607,
+        3060,
+        1237
+      ],
+      "detected_by_bin": [
+        159,
+        191,
+        97
+      ]
+    },
+    "per_image_pv_iou_mean_nonempty": 0.06608936422506916,
+    "empty_reference_images": 82,
+    "empty_reference_correct": 17,
+    "empty_reference_fp_pixels": 80599
+  },
+  "seconds": 499.4
+}

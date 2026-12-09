@@ -1,0 +1,209 @@
+{
+  "files": [
+    {
+      "file": "exp_A_supervised_fewshot.py",
+      "source": "experiments_BC_final/experiments_BC/exp_A_supervised_fewshot.py",
+      "sha256": "c7c9287c356c271f81484762ad8b1df379824ace687c9b50d3de4f97bb2da7e0"
+    },
+    {
+      "file": "exp_B_continued_control.py",
+      "source": "experiments_BC_final/experiments_BC/exp_B_continued_control.py",
+      "sha256": "650a192a38bab233eb1f3c3a128a1d779a0400313eb2f7b0743e6c36c8c35a9c"
+    },
+    {
+      "file": "exp_B_vegas_semisup.py",
+      "source": "experiments_BC_final/experiments_BC/exp_B_vegas_semisup.py",
+      "sha256": "af0c59737385e364653d0b67dccfce25d3eca913440d337176818fb03ca4e1be"
+    },
+    {
+      "file": "exp_C_simclr_pretrain_and_fewshot.py",
+      "source": "experiments_BC_final/experiments_BC/exp_C_simclr_pretrain_and_fewshot.py",
+      "sha256": "b45f40eccaebf14489988ebd71351f4f40529229ea4c64731821ea5cb5da41aa"
+    },
+    {
+      "file": "exp_D_simclr_semisup.py",
+      "source": "experiments_DE_smoke/exp_D_simclr_semisup.py",
+      "sha256": "bed04d3fa22da7b4a60fd5d119a6d2e372b4706fb5d9c8d75a734211669ffeb7"
+    },
+    {
+      "file": "exp_E_full_supervised.py",
+      "source": "experiments_DE_smoke/exp_E_full_supervised.py",
+      "sha256": "75f33754cb862d07d1d09e65abe87895f1c7add6ac126cb570638e1fcb4b0ea9"
+    },
+    {
+      "file": "exp_F_nc_uda.py",
+      "source": "experiments_F_smoke/exp_F_nc_uda.py",
+      "sha256": "9d5e82912fd74ea86d356199e54ca20d342b1877d6d9c0d942009bb6984a209f"
+    },
+    {
+      "file": "common/datasets_and_eval.py",
+      "source": "experiments_BC_final/experiments_BC/common/datasets_and_eval.py",
+      "sha256": "c30d660c2e48ceaa81915f2c51b07c66f44c7be63ed5785ce6aaab80bf297504"
+    },
+    {
+      "file": "common/unet_model.py",
+      "source": "experiments_BC_final/experiments_BC/common/unet_model.py",
+      "sha256": "427581abefa71b59f8a1ab087aed5692ac172c9ef3de104ffb56de58f3915048"
+    },
+    {
+      "file": "common/xla_compat.py",
+      "source": "experiments_BC_final/experiments_BC/common/xla_compat.py",
+      "sha256": "72698c5b6f3379e45fe6e9997ad5ecd541f329d6e55ce937866bdb9163446dc5"
+    },
+    {
+      "file": "common/__init__.py",
+      "source": "experiments_BC_final/experiments_BC/common/__init__.py",
+      "sha256": "0ca866f70fdb457aeeea3e709b1fd01458af5eb2cbe3d997ce2ebf47ade5bca0"
+    },
+    {
+      "file": "check_environment.py",
+      "source": "experiments_BC_final/experiments_BC/check_environment.py",
+      "sha256": "e02329c7acc7c1ca4197318c2a10fbfd824ba32d963b29a180c723606167c42f"
+    },
+    {
+      "file": "model_config_default.json",
+      "source": "experiments_BC_final/experiments_BC/model_config_default.json",
+      "sha256": "8a20fb659f572f228d62bcc13db86614d4ca319f86ab52a49aeb89404a3aad31"
+    },
+    {
+      "file": "requirements_mmseg.txt",
+      "source": "experiments_BC_final/experiments_BC/requirements_mmseg.txt",
+      "sha256": "9ec6e3980f65bdd27024a66ce569a3b7fa93648dcf6ef30cc19dd420c439a206"
+    },
+    {
+      "file": "check_rng_checkpoint.py",
+      "source": "experiments_F_smoke/check_rng_checkpoint.py",
+      "sha256": "dfab21b3b1a38662dcea8a39b86d76c7d5febfdc8d03c374df1dcf5324fe3367"
+    },
+    {
+      "file": "exp_A_supervised_fewshot.ipynb",
+      "source": "experiments_BC_final/experiments_BC/exp_A_supervised_fewshot.ipynb",
+      "sha256": "028c4cd7d4ec87ff77e8fe5226c4b9bd9127c3a3139653f716c9469cf86f8935"
+    },
+    {
+      "file": "tests/test_pipeline.py",
+      "source": "experiments_BC_final/experiments_BC/tests/test_pipeline.py",
+      "sha256": "3f4b308ff0336609f3ac81f12129bdebd10c30665d2bb8da32fcec8727656441"
+    },
+    {
+      "file": "run_smoke_DE.sh",
+      "source": "experiments_DE_smoke/run_smoke.sh",
+      "sha256": "7dd7cdcfef72e6aa6a9430b226f6dea555749bb9a551e2da9541a0c609596601"
+    },
+    {
+      "file": "setup_vm.sh",
+      "source": "experiments_DE_smoke/setup_vm.sh",
+      "sha256": "47d30de1b2b99268748fa0c0f0101fed8454177e1a98bb1872f65a5157cb870b"
+    },
+    {
+      "file": "constraints_vm.txt",
+      "source": "experiments_DE_smoke/constraints_vm.txt",
+      "sha256": "7535ba0c643ade8a1f650897618a369d3cf5f1e7e2e495184cbd3d3654758eb1"
+    },
+    {
+      "file": "run_smoke_F.sh",
+      "source": "experiments_F_smoke/run_smoke.sh",
+      "sha256": "92640b728905c7e687ea30aacbaae19385ad9d5c9ba9f0634d7f11471e40f8a0"
+    },
+    {
+      "file": "docs/ABC/README_使用说明.txt",
+      "source": "experiments_BC_final/experiments_BC/README_使用说明.txt",
+      "sha256": "ca58944c070456ef105231021e2b70bb2ccea6de5b463d3e6bcbadf6b31d3ba9"
+    },
+    {
+      "file": "docs/ABC/REPAIR_GUIDE.txt",
+      "source": "experiments_BC_final/experiments_BC/REPAIR_GUIDE.txt",
+      "sha256": "03ac6bbb760193dab10e0f14be66a9deaa7a5799b2699b80bd34b2d963684a1a"
+    },
+    {
+      "file": "docs/ABC/VALIDATION.txt",
+      "source": "experiments_BC_final/experiments_BC/VALIDATION.txt",
+      "sha256": "326f4e93020e9ad0d01000ea1d48962853b1443385d81052217121c23e7afe11"
+    },
+    {
+      "file": "docs/DE/README_VM_SMOKE.txt",
+      "source": "experiments_DE_smoke/README_VM_SMOKE.txt",
+      "sha256": "56bcba7b8a33b08e862cf32db2dd522207c28ba366b32bfaadb9b32489b8219a"
+    },
+    {
+      "file": "docs/DE/REPAIR_GUIDE_DE.txt",
+      "source": "experiments_DE_smoke/REPAIR_GUIDE_DE.txt",
+      "sha256": "4d82d58c5bab03dfe873c41e128e35f6842abb0214c765aa4c6ec089636b992b"
+    },
+    {
+      "file": "docs/F/README_VM_SMOKE.txt",
+      "source": "experiments_F_smoke/README_VM_SMOKE.txt",
+      "sha256": "e8ab6e391f0e777be69766588be593a36d56852343c9346dfadce8e4f74ea500"
+    },
+    {
+      "file": "docs/F/REPAIR_GUIDE_F_API_REFERENCE.txt",
+      "source": "experiments_F_smoke/REPAIR_GUIDE_F_API_REFERENCE.txt",
+      "sha256": "a48143b36c54ea9cf41d932b79aa31a8d19ad04e7ce8e1ea300301af31360305"
+    },
+    {
+      "file": "docs/最终实验方案_U-Net半监督与NC跨域评估.txt",
+      "source": "最终实验方案_U-Net半监督与NC跨域评估.txt",
+      "sha256": "1c64143460cf954d7004ed353fa766dc4238c8e953fa98a7f0f28c653fe5aa76"
+    },
+    {
+      "file": "docs/Final_Experimental_Plan_UNet_SemiSupervised_and_NC_CrossDomain_Evaluation.txt",
+      "source": "Final_Experimental_Plan_UNet_SemiSupervised_and_NC_CrossDomain_Evaluation.txt",
+      "sha256": "390f047a135dc61458871b7061e06089de41e0e0b9e07f6b7d87b2942373db9c"
+    },
+    {
+      "file": "analysis/analysis_config.example.json",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/analysis_config.example.json",
+      "sha256": "e2fe4fa03eb595f14c3b52666a31d6c7c9aeb3a3b1bb964bee1b02f95c81fb83"
+    },
+    {
+      "file": "analysis/analysis_core.py",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/analysis_core.py",
+      "sha256": "59dbd8d6dd0b5d1274629d0308d46a2b2b2ea357baba03263f2407f8c384c6bd"
+    },
+    {
+      "file": "analysis/collect_results.py",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/collect_results.py",
+      "sha256": "1a086de20fdf42e580c61beb811c5f3ac12d6a1544feea437ac534e5b74783db"
+    },
+    {
+      "file": "analysis/compute_statistics.py",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/compute_statistics.py",
+      "sha256": "dcb52c2d6128f8c50af4af2f244585c6a2ae087b7df497c67c977aa3a38264ac"
+    },
+    {
+      "file": "analysis/make_figures.py",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/make_figures.py",
+      "sha256": "bb039215df67345417a8aded4dd35a1e6f957a5e82debb96c346382a8cee3483"
+    },
+    {
+      "file": "analysis/evaluate_checkpoints.py",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/evaluate_checkpoints.py",
+      "sha256": "a769db9f55fc1d7701fdd6ee4d8bd61ab2bf6aa0c0fc6f3afc63e0c4184f4918"
+    },
+    {
+      "file": "analysis/build_report_assets.py",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/build_report_assets.py",
+      "sha256": "81b86040724bebe473d615836a6de93d9244d29e30429c968b07284787748d2c"
+    },
+    {
+      "file": "analysis/test_analysis.py",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/test_analysis.py",
+      "sha256": "7b74fb6458fdd7b44cb98fab56cd234997de691c6a3d2db0515b27f086d82a4e"
+    },
+    {
+      "file": "analysis/requirements-analysis.txt",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/requirements-analysis.txt",
+      "sha256": "c230e3af37f49e36cc2600419da2bafd91776813993912c4a558195347391c65"
+    },
+    {
+      "file": "analysis/README_REPORT_POSTER.md",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/README_REPORT_POSTER.md",
+      "sha256": "20b7f309a1dcc2aeeecdfbbb73da5bcbee17aaa1b40b80dbe6d632d4a1df28f8"
+    },
+    {
+      "file": "analysis/static_validation.json",
+      "source": "code_review/report_poster/generation_latest_F_20261205_065251_887067/report_poster_candidates.zip!/static_validation.json",
+      "sha256": "f3d8fa3ff90a629a3436a40f8d36d3b566b0532541be5de829a52dbde435c05d"
+    }
+  ]
+}

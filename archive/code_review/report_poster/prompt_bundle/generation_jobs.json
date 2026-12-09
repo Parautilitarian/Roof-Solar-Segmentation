@@ -1,0 +1,42 @@
+[
+  [
+    "analysis_config.example.json",
+    "Complete configurable paths, experiment/runtime mappings, seeds, frozen inference settings, plotting settings, and source mappings. No assumed actual result paths."
+  ],
+  [
+    "analysis_core.py",
+    "Shared configuration, provenance, normalized schema, validators, metrics, and compatibility rules. CPU-only imports."
+  ],
+  [
+    "collect_results.py",
+    "Version-aware raw-result adapters, inventory, collection CLI, audits, and documented normalized outputs."
+  ],
+  [
+    "compute_statistics.py",
+    "Cohort summaries, eligible paired effects, spatial block bootstrap, and statistics CLI."
+  ],
+  [
+    "make_figures.py",
+    "Headless report/poster plotting and qualitative panels, captions, figure provenance, and planned-design fallback."
+  ],
+  [
+    "evaluate_checkpoints.py",
+    "Optional standalone frozen-model inference CLI; lazy optional dependencies, strict runtime isolation and loading, per-chip outputs."
+  ],
+  [
+    "build_report_assets.py",
+    "Orchestrate CPU collection/statistics/plots/evidence notes. Never start inference or training implicitly."
+  ],
+  [
+    "test_analysis.py",
+    "Meaningful unittest synthetic tests and a headless end-to-end fixture run; do not require pytest or training dependencies for CPU tests."
+  ],
+  [
+    "requirements-analysis.txt",
+    "CPU analysis dependencies only; no API SDK or TPU training stack."
+  ],
+  [
+    "README_REPORT_POSTER.md",
+    "Source schema map, file interfaces, verified-source discrepancies, setup, exact CLI examples, output dictionary, captions/report guidance, limitations, and validation checklist."
+  ]
+]

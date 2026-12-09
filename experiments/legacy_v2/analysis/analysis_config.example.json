@@ -1,0 +1,468 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Example configuration for reproducible remote-sensing roof-proxy segmentation analysis (Experiments A-F and B-continued). Replace placeholder paths with local paths before running; leave result_roots empty for design/audit-only execution.",
+  "paths": {
+    "result_roots": [],
+    "vegas_root": "data/processed/spacenet_vegas",
+    "nc_root": "data/processed/nc",
+    "split_json": null,
+    "output_dir": "analysis_output",
+    "overwrite_analysis": false,
+    "follow_symlinks": false
+  },
+  "seeds": {
+    "expected_seeds": [42, 43, 44],
+    "expected_l_ratio": 0.2,
+    "l_ratio_tolerance": 1e-8
+  },
+  "datasets": {
+    "spacenet_vegas": {
+      "splits": ["train", "val", "test"],
+      "expected_counts_readme_note": "Plan references ~120 development images (91 train / 20 val / 9 test); verify actual counts from local split.csv and disk.",
+      "mask_dirs": {
+        "converted": "masks_mmseg",
+        "raw": "masks"
+      },
+      "valid_converted_labels": [0, 1],
+      "raw_labels": [0, 255],
+      "ignore_index": 255
+    },
+    "nc": {
+      "splits": ["train", "val", "test"],
+      "city_by_split": {
+        "train": "raleigh",
+        "val": "durham",
+        "test": "charlotte"
+      },
+      "roles": {
+        "train": "unlabeled_adaptation_only_protocol2",
+        "val": "target_domain_validation_separate_protocol_only",
+        "test": "final_held_out_evaluation_only"
+      },
+      "mask_dirs": {
+        "converted": "masks_mmseg",
+        "raw": "masks"
+      },
+      "valid_converted_labels": [0, 1],
+      "raw_labels": [0, 255],
+      "ignore_index": 255
+    }
+  },
+  "runtime_isolation": {
+    "runtime_dirs": {
+      "A": null,
+      "B": null,
+      "B-continued": null,
+      "C": null,
+      "D": null,
+      "E": null,
+      "F": null
+    },
+    "expected_common_sha256_profiles": {
+      "A_reference": {
+        "archive": "MMSegmentation_UNet.zip",
+        "files": {
+          "common/__init__.py": "0ca866f70fdb457aeeea3e709b1fd01458af5eb2cbe3d997ce2ebf47ade5bca0",
+          "common/datasets_and_eval.py": "a90574e5aa36a9fded1f9a94a0d0c91c7cd65a97967a99a26c2eab9819f7ebbc",
+          "common/unet_model.py": "427581abefa71b59f8a1ab087aed5692ac172c9ef3de104ffb56de58f3915048",
+          "common/xla_compat.py": "72698c5b6f3379e45fe6e9997ad5ecd541f329d6e55ce937866bdb9163446dc5"
+        }
+      },
+      "BC_DE_F_runtime": {
+        "archives": [
+          "experiments_BC_final.zip",
+          "experiments_DE_smoke.zip",
+          "experiments_F_smoke.zip"
+        ],
+        "files": {
+          "common/__init__.py": "0ca866f70fdb457aeeea3e709b1fd01458af5eb2cbe3d997ce2ebf47ade5bca0",
+          "common/datasets_and_eval.py": "c30d660c2e48ceaa81915f2c51b07c66f44c7be63ed5785ce6aaab80bf297504",
+          "common/unet_model.py": "427581abefa71b59f8a1ab087aed5692ac172c9ef3de104ffb56de58f3915048",
+          "common/xla_compat.py": "72698c5b6f3379e45fe6e9997ad5ecd541f329d6e55ce937866bdb9163446dc5"
+        }
+      }
+    }
+  },
+  "frozen_inference": {
+    "tile_size": 512,
+    "stride": 256,
+    "probability_threshold": 0.5,
+    "batch_size": 1,
+    "full_image_sliding_window": true,
+    "normalization": {
+      "mean_rgb": [0.485, 0.456, 0.406],
+      "std_rgb": [0.229, 0.224, 0.225]
+    },
+    "ignore_index": 255,
+    "zero_denominator_policy": "return_zero",
+    "weights_only_load": true,
+    "strict_state_dict_load": true
+  },
+  "expected_protocol": {
+    "optimizer": {
+      "name": "SGD",
+      "lr": 0.001,
+      "momentum": 0.0,
+      "dampening": 0.0,
+      "weight_decay": 0.0001,
+      "nesterov": false,
+      "foreach": false
+    },
+    "scheduler": {
+      "name": "polynomial",
+      "power": 0.9,
+      "warmup_iters": 0
+    },
+    "formal_budget": {
+      "max_iters": 4000,
+      "val_interval": 200,
+      "batch_size": 4,
+      "img_size": 512,
+      "base_channels": 64
+    },
+    "simclr_pretrain_budget": {
+      "simclr_iters": 2000,
+      "simclr_lr": 0.001,
+      "temperature": 0.5,
+      "proj_dim": 128,
+      "batch_size": 4,
+      "img_size": 512
+    },
+    "mean_teacher": {
+      "ema_decay": 0.99,
+      "conf_thresh": 0.95,
+      "unsup_weight": 1.0,
+      "rampup_iters": 1000,
+      "rampup_type": "linear"
+    },
+    "model_selection_source_default": "vegas_val"
+  },
+  "expected_protocol_v2": {
+    "_comment": "Used for runs whose run_config.json has training_spec v2-2026-12-05. Set optimizer.lr (and anything else you changed) to the values chosen on Vegas val.",
+    "training_spec": "v2-2026-12-05",
+    "optimizer": {"name": "SGD", "lr": 0.01, "momentum": 0.9, "dampening": 0.0, "weight_decay": 0.0001, "nesterov": false, "foreach": false},
+    "scheduler": {"name": "polynomial", "power": 0.9, "warmup_iters": 500, "warmup_start_factor": 0.1, "warmup_type": "linear", "per_step": true},
+    "formal_budget": {"max_iters": 12000, "continuation_max_iters": 6000, "val_interval": 500, "batch_size": 8, "img_size": 512, "base_channels": 64}
+  },
+  "experiment_mappings": {
+    "A": {
+      "canonical_name": "A",
+      "aliases": ["exp_A", "A_supervised_fewshot"],
+      "description": "Random-init MMSegmentation UNet + FCNHead supervised baseline on 20% Vegas L",
+      "runtime_profile": "A_reference",
+      "expected_architecture": "mmseg_1.2.2_unet_fcn_bn_aux0.4",
+      "expected_method": null,
+      "expected_protocol": "Protocol 1 (Direct Cross-Domain)",
+      "expected_selected_branch": "single",
+      "model_selection_split": "vegas_val",
+      "uses_nc_training_images": false,
+      "uses_nc_labels_for_selection": false,
+      "is_reference_only": false,
+      "is_upper_bound": false,
+      "source_schema": {
+        "summary_files": ["metrics_summary.json"],
+        "run_config_files": ["run_config.json"],
+        "model_config_files": ["model_config.json"],
+        "history_files": ["history.jsonl"],
+        "vegas_val_pointer": "vegas_val_metrics",
+        "best_vegas_val_iou_pointer": "best_vegas_building_iou",
+        "nc_charlotte_pointer": "nc_charlotte_protocol1_metrics"
+      }
+    },
+    "B": {
+      "canonical_name": "B",
+      "aliases": ["exp_B", "B_vegas_semisup"],
+      "description": "Mean Teacher semi-supervised learning on 20% Vegas L + 80% Vegas U",
+      "runtime_profile": "BC_DE_F_runtime",
+      "expected_architecture": "mmseg_1.2.2_unet_fcn_bn_aux0.4",
+      "expected_method": "mean_teacher",
+      "expected_protocol": "Protocol 1 (Direct Cross-Domain)",
+      "expected_selected_branch": "teacher",
+      "model_selection_split": "vegas_val",
+      "uses_nc_training_images": false,
+      "uses_nc_labels_for_selection": false,
+      "is_reference_only": false,
+      "is_upper_bound": false,
+      "source_schema": {
+        "summary_files": ["metrics_summary.json"],
+        "run_config_files": ["run_config.json"],
+        "model_config_files": ["model_config.json"],
+        "history_files": ["history.jsonl"],
+        "vegas_val_pointer": "vegas_val_metrics",
+        "best_vegas_val_iou_pointer": "best_vegas_building_iou",
+        "nc_charlotte_pointer": "nc_charlotte_protocol1_metrics"
+      }
+    },
+    "B-continued": {
+      "canonical_name": "B-continued",
+      "aliases": ["B_continued", "exp_B_continued", "B_continued_control"],
+      "description": "Compute-matched Vegas Mean Teacher continuation initialized from B best_model.pth",
+      "runtime_profile": "BC_DE_F_runtime",
+      "expected_architecture": "mmseg_1.2.2_unet_fcn_bn_aux0.4",
+      "expected_method": "mean_teacher_continued_control",
+      "expected_protocol": "Protocol 1 (Direct Cross-Domain)",
+      "expected_selected_branch": "teacher",
+      "model_selection_split": "vegas_val",
+      "uses_nc_training_images": false,
+      "uses_nc_labels_for_selection": false,
+      "is_reference_only": false,
+      "is_upper_bound": false,
+      "requires_source_b_checkpoint": true,
+      "source_schema": {
+        "summary_files": ["metrics_summary.json"],
+        "run_config_files": ["run_config.json"],
+        "model_config_files": ["model_config.json"],
+        "history_files": ["history.jsonl"],
+        "vegas_val_pointer": "vegas_val_metrics",
+        "best_vegas_val_iou_pointer": "best_vegas_building_iou",
+        "nc_charlotte_pointer": "nc_charlotte_protocol1_metrics"
+      }
+    },
+    "C": {
+      "canonical_name": "C",
+      "aliases": ["exp_C", "C_simclr_fewshot"],
+      "description": "SimCLR encoder pretraining on Vegas L+U images followed by supervised fine-tuning on 20% Vegas L",
+      "runtime_profile": "BC_DE_F_runtime",
+      "expected_architecture": "mmseg_1.2.2_unet_fcn_bn_aux0.4_simclr_init",
+      "expected_pretrain_architecture": "mmseg_1.2.2_unet_encoder_simclr",
+      "expected_method": null,
+      "expected_protocol": "Protocol 1 (Direct Cross-Domain)",
+      "expected_selected_branch": "single",
+      "model_selection_split": "vegas_val",
+      "uses_nc_training_images": false,
+      "uses_nc_labels_for_selection": false,
+      "is_reference_only": false,
+      "is_upper_bound": false,
+      "requires_simclr_encoder": true,
+      "source_schema": {
+        "pretrain_subdir": "pretrain",
+        "pretrain_config_files": ["pretrain/pretrain_config.json"],
+        "pretrain_history_files": ["pretrain/pretrain_history.jsonl"],
+        "pretrain_encoder_files": ["pretrain/simclr_encoder.pth"],
+        "finetune_subdir": "finetune",
+        "summary_files": ["finetune/metrics_summary.json", "metrics_summary.json"],
+        "run_config_files": ["finetune/run_config.json", "run_config.json"],
+        "model_config_files": ["finetune/model_config.json", "model_config.json"],
+        "history_files": ["finetune/history.jsonl", "history.jsonl"],
+        "vegas_val_pointer": "vegas_val_metrics",
+        "best_vegas_val_iou_pointer": "best_vegas_building_iou",
+        "nc_charlotte_pointer": "nc_charlotte_protocol1_metrics"
+      }
+    },
+    "D": {
+      "canonical_name": "D",
+      "aliases": ["exp_D", "D_simclr_semisup"],
+      "description": "SimCLR pretrained encoder from C + Mean Teacher semi-supervised learning on 20% Vegas L + 80% Vegas U",
+      "runtime_profile": "BC_DE_F_runtime",
+      "expected_architecture": "mmseg_1.2.2_unet_fcn_bn_aux0.4_simclr_init",
+      "expected_method": "mean_teacher",
+      "expected_protocol": "Protocol 1 (Direct Cross-Domain)",
+      "expected_selected_branch": "teacher",
+      "model_selection_split": "vegas_val",
+      "uses_nc_training_images": false,
+      "uses_nc_labels_for_selection": false,
+      "is_reference_only": false,
+      "is_upper_bound": false,
+      "requires_simclr_encoder": true,
+      "source_schema": {
+        "summary_files": ["metrics_summary.json"],
+        "run_config_files": ["run_config.json"],
+        "model_config_files": ["model_config.json"],
+        "history_files": ["history.jsonl"],
+        "vegas_val_pointer": "vegas_val_metrics",
+        "best_vegas_val_iou_pointer": "best_vegas_building_iou",
+        "nc_charlotte_pointer": "nc_charlotte_protocol1_metrics"
+      }
+    },
+    "E": {
+      "canonical_name": "E",
+      "aliases": ["exp_E", "E_full_supervised"],
+      "description": "Random-init fully supervised reference trained on 100% Vegas train labels (not guaranteed an upper bound)",
+      "runtime_profile": "BC_DE_F_runtime",
+      "expected_architecture": "mmseg_1.2.2_unet_fcn_bn_aux0.4",
+      "expected_method": "fully_supervised",
+      "expected_protocol": "Protocol 1 (Direct Cross-Domain)",
+      "expected_selected_branch": "single",
+      "model_selection_split": "vegas_val",
+      "uses_nc_training_images": false,
+      "uses_nc_labels_for_selection": false,
+      "is_reference_only": true,
+      "is_upper_bound": false,
+      "source_schema": {
+        "summary_files": ["metrics_summary.json"],
+        "run_config_files": ["run_config.json"],
+        "model_config_files": ["model_config.json"],
+        "history_files": ["history.jsonl"],
+        "vegas_val_pointer": "vegas_val_metrics",
+        "best_vegas_val_iou_pointer": "best_vegas_building_iou",
+        "nc_charlotte_pointer": "nc_charlotte_protocol1_metrics"
+      }
+    },
+    "F": {
+      "canonical_name": "F",
+      "aliases": ["exp_F", "F_nc_uda"],
+      "description": "Unsupervised domain adaptation initialized from B best_model.pth using Vegas L + unlabeled NC Raleigh images",
+      "runtime_profile": "BC_DE_F_runtime",
+      "expected_architecture": "mmseg_1.2.2_unet_fcn_bn_aux0.4",
+      "expected_method": "mean_teacher_nc_uda",
+      "expected_protocol": "Protocol 2 (NC Raleigh Unsupervised Domain Adaptation)",
+      "expected_selected_branch": "teacher",
+      "model_selection_split": "vegas_val",
+      "uses_nc_training_images": true,
+      "uses_nc_labels_for_selection": false,
+      "is_reference_only": false,
+      "is_upper_bound": false,
+      "requires_source_b_checkpoint": true,
+      "source_schema": {
+        "summary_files": ["metrics_summary.json"],
+        "eval_only_files": ["final_evaluation/final_eval_summary.json"],
+        "three_way_files": ["three_way_comparison/three_way_comparison_summary.json"],
+        "run_config_files": ["run_config.json"],
+        "model_config_files": ["model_config.json"],
+        "history_files": ["history.jsonl"],
+        "vegas_val_pointer": "vegas_val_metrics",
+        "best_vegas_val_iou_pointer": "best_vegas_building_iou",
+        "nc_charlotte_pointer": "nc_charlotte_protocol2_metrics",
+        "eval_only_nc_pointer": "nc_charlotte_evaluation.metrics",
+        "eval_only_per_chip_pointer": "nc_charlotte_evaluation.per_chip",
+        "eval_only_vegas_test_pointer": "vegas_test_evaluation.metrics"
+      }
+    }
+  },
+  "collection_and_audit": {
+    "exclude_modes_from_publication": ["smoke", "overfit", "tuning", "incomplete", "unknown"],
+    "publication_training_spec": "auto",
+    "reject_archive_named_smoke": true,
+    "require_complete_iterations_for_formal": true,
+    "duplicate_resolution_policy": "deduplicate_identical_reject_conflicting",
+    "explicit_overrides": [],
+    "paired_comparisons": [
+      {
+        "comparison_id": "B_minus_A",
+        "lhs": "B",
+        "rhs": "A",
+        "claim_scope": "value_of_vegas_unlabeled_data",
+        "require_same_split_sha256": true
+      },
+      {
+        "comparison_id": "C_minus_A",
+        "lhs": "C",
+        "rhs": "A",
+        "claim_scope": "value_of_simclr_pretraining",
+        "require_same_split_sha256": true
+      },
+      {
+        "comparison_id": "D_minus_B",
+        "lhs": "D",
+        "rhs": "B",
+        "claim_scope": "value_of_simclr_with_mean_teacher",
+        "require_same_split_sha256": true
+      },
+      {
+        "comparison_id": "D_minus_C",
+        "lhs": "D",
+        "rhs": "C",
+        "claim_scope": "value_of_mean_teacher_after_simclr",
+        "require_same_split_sha256": true,
+        "require_shared_simclr_encoder": true
+      },
+      {
+        "comparison_id": "F_minus_B",
+        "lhs": "F",
+        "rhs": "B",
+        "claim_scope": "adaptation_plus_additional_training_iterations",
+        "require_same_split_sha256": true,
+        "require_f_init_equals_b_ckpt": true
+      },
+      {
+        "comparison_id": "F_minus_B-continued",
+        "lhs": "F",
+        "rhs": "B-continued",
+        "claim_scope": "compute_controlled_nc_raleigh_adaptation",
+        "require_same_split_sha256": true,
+        "require_shared_source_b_ckpt": true,
+        "require_matched_continuation_schedule": true
+      },
+      {
+        "comparison_id": "B-continued_minus_B",
+        "lhs": "B-continued",
+        "rhs": "B",
+        "claim_scope": "effect_of_additional_vegas_iterations",
+        "require_same_split_sha256": true,
+        "require_b_continued_init_equals_b_ckpt": true
+      }
+    ]
+  },
+  "statistics": {
+    "primary_metric": "building_iou",
+    "secondary_metrics": [
+      "building_dice",
+      "building_f1",
+      "building_precision",
+      "building_recall",
+      "miou"
+    ],
+    "table_value_range": [0.0, 1.0],
+    "sample_sd_ddof": 1,
+    "bootstrap": {
+      "enabled": true,
+      "n_iters": 1000,
+      "seed": 42,
+      "confidence_level": 0.95,
+      "require_spatial_blocks": true,
+      "min_blocks": 2
+    }
+  },
+  "qualitative": {
+    "num_representative_samples": 5,
+    "selection_rule": "deterministic_sorted_chip_filename_before_metric_inspection",
+    "fixed_sample_ids": [],
+    "posthoc_typical_count": 3,
+    "posthoc_failure_count": 3,
+    "existing_visualization_dirs": [
+      "nc_visualizations",
+      "final_evaluation/nc_charlotte_visualizations",
+      "final_evaluation/nc_charlotte_cases"
+    ]
+  },
+  "plotting": {
+    "formats": ["pdf", "svg", "png"],
+    "png_dpi": 300,
+    "font_family": "DejaVu Sans",
+    "report_font_size": 10,
+    "poster_font_size": 14,
+    "metrics_plot_scale": "percent",
+    "delta_plot_unit": "percentage_points",
+    "palette": {
+      "A": "#0072B2",
+      "B": "#E69F00",
+      "B-continued": "#D55E00",
+      "C": "#56B4E9",
+      "D": "#009E73",
+      "E": "#7F7F7F",
+      "F": "#CC79A7"
+    },
+    "split_palette": {
+      "train": "#0072B2",
+      "labeled": "#009E73",
+      "unlabeled": "#E69F00",
+      "val": "#56B4E9",
+      "test": "#CC79A7"
+    },
+    "probability_cmap": "viridis",
+    "probability_vmin": 0.0,
+    "probability_vmax": 1.0,
+    "figure_sizes_inches": {
+      "report_standard": [8.0, 5.0],
+      "report_wide": [10.5, 5.5],
+      "poster_compact": [7.5, 4.8]
+    },
+    "poster_figures_subset": [
+      "fig01_experimental_design",
+      "fig02_data_splits",
+      "fig04_nc_charlotte_results",
+      "fig05_paired_effects",
+      "fig06_three_way_fairness"
+    ]
+  }
+}

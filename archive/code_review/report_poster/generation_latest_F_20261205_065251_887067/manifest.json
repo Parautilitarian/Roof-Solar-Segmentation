@@ -1,0 +1,6 @@
+{
+  "fingerprint": "219389560c9cb61f696b3292ad69730cdaded5e3b770e65fd2ea26630799ee4c",
+  "model": "gemini-4-hydrogen",
+  "endpoint": "https://34-127-166-57.sslip.io/api/v1",
+  "status": "candidate generation only"
+}

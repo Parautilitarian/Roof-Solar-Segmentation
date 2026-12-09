@@ -1,0 +1,33 @@
+{
+  "version": "v3.1",
+  "date": "2026-12-07",
+  "plan": "docs/最终实验方案_U-Net半监督与CT_NY跨域评估_修订稿.txt",
+  "backup_of_previous_v3": "../experiments_A_to_F_complete_v3_backup_before_v3.1.zip",
+  "executed_here": {
+    "python_compile": "all package .py files",
+    "bash_syntax": "run_formal_v3.sh, run_tuning_v3.sh, run_final_eval_v3.sh, run_formal_v2.sh",
+    "static_checks": "no undefined global names (symtable), all module attributes and from-imports resolve",
+    "tests/test_v31_nontorch.py": "10/10 passed on real processed CA and CT data",
+    "check_rng_checkpoint.py": "passed",
+    "check_processed_data.py": "CA, CT and NY passed (DATA_CHECK.json)",
+    "analysis/array_size_bins.py on real CA train": {
+      "n_arrays": 14436,
+      "thresholds_px": [
+        161.0,
+        305.33
+      ]
+    },
+    "comparison figure": "rendered on a real CT test tile with synthetic probabilities and inspected"
+  },
+  "not_executed_here": {
+    "reason": "this environment has no torch, torch_xla, mmcv, mmengine or mmsegmentation",
+    "items": [
+      "all training scripts",
+      "evaluate_final.py",
+      "tests/test_v3.py (torch, synthetic TinyModel)",
+      "native MMSegmentation U-Net and TPU runs"
+    ],
+    "next_step": "python -m unittest discover -s tests -v on a machine with torch; then SMOKE=1 bash run_formal_v3.sh on the TPU VM"
+  },
+  "no_accuracy_results": true
+}

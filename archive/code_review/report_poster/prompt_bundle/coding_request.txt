@@ -1,0 +1,143 @@
+Build a standalone Python package to produce auditable statistics and figures for the
+project report and poster from experiments A/B/C/D/E/F/B-continued. Read the full English
+experimental plan, including its SGD update, and all relevant source implementations.
+
+EVIDENCE AND SOURCE ADAPTERS
+1. Inspect the exact writers and readers in each archive. Map each raw output filename,
+   JSON nesting, history field, checkpoint metadata, mode, and selected model to a
+   documented normalized schema. Cite archive/member and function or line in the guide.
+   In particular inspect metrics_summary.json, run_config.json, history.jsonl,
+   C's pretrain_history.jsonl and fine-tune subdirectory, and F's eval-only and three-way
+   comparison outputs. Read nested nc_charlotte_evaluation.metrics and per_chip when
+   actually present; do not assume all experiments use F's schema. Do not flatten
+   best validation IoU into a test score. Inspect CLI flags rather than inventing them.
+2. Read only explicitly configured result roots. Do not import training scripts while
+   collecting results. Ordinary collection must work without PyTorch, XLA, or MMSeg.
+   Deduplicate overlapping roots, symlinks, repeated summaries, and repeated evaluation
+   copies using run identity/checkpoint/evaluation provenance. Conflicting duplicates
+   require a documented resolution or rejection, never silent averaging.
+3. Keep a source inventory with file hashes, exact JSON pointers/line locations, parse
+   failures, missing fields, run identity, experiment, seed, mode, stage, protocol,
+   dataset/split/city, selected branch, model-selection source, checkpoint hash,
+   training split hash, evaluation manifest hash, inference settings, and compute budget.
+   Missing evidence remains unknown. An archive named smoke proves no test has passed.
+4. Exclude smoke, overfit, incomplete runs, unknown modes and unverifiable protocols from
+   publication tables by default; list each exclusion and reason in the audit. An explicit
+   mapping/override must be traceable and cannot turn missing evidence into verified facts.
+   Keep C pretraining loss separate from segmentation loss. Never treat repeated
+   checkpoints, image tiles, or training steps as independent experimental repetitions.
+
+SCIENTIFIC PROTOCOL AND FAIRNESS
+5. Preserve fixed Vegas geographic train/val/test splits and fixed per-seed L/U lists.
+   A/B/C/D/E use no NC training images; F uses Vegas L and unlabeled Raleigh only.
+   Vegas val selects checkpoints/hyperparameters. Durham-label selection is a separate
+   target-validation protocol. Charlotte is the final held-out evaluation only.
+   Do not use Charlotte to choose thresholds, epochs, seeds, crops, or models.
+6. Audit architecture, selected branch, initialization, seed, L/U hash, training and
+   evaluation preprocessing, segmentation budgets, batch sizes, SGD settings, schedules,
+   and evaluation manifests. C/D must share the relevant SimCLR pretraining weights.
+   F/B-continued require the same source B checkpoint SHA256, reset-stage SGD/schedules,
+   and matching additional iterations/batches/crops/EMA/ramp-up/thresholds/validation.
+   Source code intent is not evidence that an actual run used these settings.
+   Separate source pretraining cost, segmentation cost, and additional adaptation cost.
+   Do not infer equal wall-clock time from equal iterations or estimate unlogged runtime.
+7. Assign comparisons eligible/ineligible/unknown with explicit reasons. Compute paired
+   deltas only for eligible pairs sharing seed, dataset, held-out manifest, and inference
+   settings plus comparison-specific requirements. F-B includes extra training; only
+   a verified F-B-continued comparison supports a compute-controlled adaptation claim.
+   Show E as a reference, never automatically call it an upper bound.
+
+STATISTICS
+8. Primary metric: pooled building IoU = TP/(TP+FP+FN). Also report pooled Dice/F1,
+   precision, recall, and optional mIoU. Ignore mask value 255, distinguish original
+   0/255 masks from converted 0/1 masks, and document the source's zero-denominator
+   policy. Do not silently change it. Retain raw reported metrics and any recomputed
+   metrics with a consistency check; never confuse average per-chip IoU with pooled IoU.
+9. Export one row per experiment/seed/protocol/evaluation cohort and metric, then mean,
+   sample SD (ddof=1), n, and available/missing seeds within each compatible cohort.
+   With n=1, SD is missing, not zero. No metric defaults to zero. Detect non-finite and
+   out-of-range metrics. Keep [0,1] in tables and label percentages explicitly in plots.
+   Paired deltas use percentage points when plotted as percentages. Report pair counts,
+   excluded/unmatched seeds, and mean/sample SD of paired differences.
+10. Optional confidence intervals require genuine per-chip TP/FP/FN/TN and spatial block
+    IDs from the manifest. Resample whole blocks and recompute pooled metrics. For
+    paired comparisons, use identical sampled blocks for both models. Distinguish
+    spatial sampling uncertainty from variation across random training seeds. Do not
+    bootstrap individual pixels or silently fall back to chip-level independence.
+    With missing/one block or missing counts, omit CI with an explicit reason.
+    Do not infer statistical significance from three seeds or overlapping error bars.
+
+REPORT AND POSTER FIGURES
+11. Generate vector PDF/SVG and 300-dpi PNG with consistent colors, accessible palette,
+    English labels, readable poster fonts, sensible margins, and reproducible sizing.
+    Every figure needs a machine-readable provenance entry, source CSV, and English
+    caption stating split, protocol, n, uncertainty definition, and missing evidence.
+    Never fill absent groups with zero bars or create a performance plot from no results.
+12. Required figures when evidence exists: (a) experiment design/protocol diagram,
+    (b) data split counts by dataset/city/split and L/U, counted from manifests,
+    (c) Vegas val and available Vegas test results in clearly separate panels,
+    (d) Charlotte direct-transfer results and adaptation results clearly identified,
+    (e) paired B-A, C-A, D-B, D-C, F-B, F-B-continued effects for eligible pairs,
+    (f) B/B-continued/F comparison with fairness audit,
+    (g) loss and validation curves with actual iteration axes, Student/Teacher distinction,
+    (h) pseudo-label coverage/building fraction if logged, (i) per-chip IoU distributions
+    and error counts if available. Optional runtime figures require measured logs.
+    Save a compact poster subset and a fuller report set. Design-only diagrams must
+    explicitly say 'planned design' when runs have not been verified.
+13. Qualitative panels must use the SAME fixed image IDs and spatial extents across models:
+    image, reference footprint (when present), prediction, contour overlay, building
+    probability map with fixed 0–1 color scale. Select representative IDs deterministically
+    before inspecting comparative performance. Label post-hoc failure examples clearly,
+    document the selection rule, and never substitute them for population-level metrics.
+    Include small-building misses, road/parking false positives and offsets only when
+    actually observable. Never infer building-instance counts from pixel counts.
+    Reuse existing full-resolution assets where verified; if probabilities or overlays
+    cannot be recovered, report missing assets rather than fabricate probability maps
+    from binary masks. No ground truth means qualitative output only.
+
+OPTIONAL EVALUATION AND ARCHITECTURE
+14. Provide a separate explicit inference CLI, never invoked by collection/plotting.
+    Strictly load the selected state_dict using the correct version-specific runtime
+    in isolated processes or explicit namespaces; avoid common module collisions.
+    A's evaluation helper differs from BC/DE/F. Support an explicit compatible runtime
+    directory per experiment and verify its hashes. Never use strict=False or arbitrary
+    checkpoint fallback. Checkpoints must be locally trusted; use weights_only=True
+    where supported and never automatically retry unsafe pickle loading.
+15. Use full-image tiled inference with documented tile/stride/padding/threshold and
+    preprocessing consistent across compared models. Ground truth does not select
+    checkpoints. Reject partial masks, invalid labels, image/mask size mismatch, missing
+    split rows, and manifest/path violations. All missing masks permits visualizations
+    with metrics=null; raw unconverted masks are a conversion error, not missing labels.
+    Save normalized per-chip counts and provenance for the statistics pipeline.
+    If archived APIs cannot safely provide an operation, implement and test an isolated
+    adapter, or explicitly block that operation; never claim a blocked feature works.
+
+DELIVERABLES AND ACCEPTANCE
+16. Deliver the files listed in the generation jobs. Provide explicit CLI subcommands for
+    inventory/collect, statistics, plots, report notes, and optional evaluate. Default
+    no-result execution must succeed with an availability/audit report and planned design
+    figure; it must not produce fabricated results or a claimed completed experiment.
+    Outputs: source_inventory.json, data_audit.json, run_audit.csv, metrics_per_seed.csv,
+    summary_statistics.csv, paired_deltas.csv, per_chip_metrics.csv when available,
+    comparability_audit.csv, figure_manifest.json, captions.md, evidence_notes.md,
+    limitations.md, and report_figures/ plus poster_figures/. Each result is traceable.
+17. Evidence notes should support Introduction/Methods/Results/Discussion and a poster's
+    Motivation/Methods/Results/Limitations, citing table/figure IDs. Use conditional or
+    missing-result language when appropriate; do not invent literature citations.
+    Disclose percentile stretching estimated on all downloaded imagery, unverified
+    spatial buffers, small development subset, domain/annotation shift, and footprints
+    as roof proxies. Do not claim validated roof area, solar capacity, or solar panels.
+18. Tests must use explicitly labeled synthetic fixtures, isolated from scientific
+    outputs. Cover actual schema adapters for A/B/C/D/E/F/B-continued, missing/malformed
+    data, single-seed SD, duplicate results, validation/test separation, diagnostic
+    exclusion, pooled versus macro metrics, paired eligibility and unmatched seeds,
+    spatial paired bootstrap reproducibility, absent blocks, empty results, no-label
+    and partial-label cases, and headless plotting. Provide an end-to-end synthetic
+    run, but never present its figures or statistics as real results.
+19. Keep CPU analysis requirements separate from optional training-runtime dependencies.
+    Pin reasonable ranges and explain the source runtime's compatibility requirements
+    without claiming installation was tested. Commands must match the generated CLI.
+    Document static checks versus executed tests versus unexecuted TPU/inference checks.
+    All deliverables must be complete and mutually consistent, without TODO/pass stubs
+    or invented measurements. Preserve existing training outputs; write analysis to a
+    new output directory, and require an explicit flag to replace existing analysis.

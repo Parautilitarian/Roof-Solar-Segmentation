@@ -1,0 +1,58 @@
+{
+  "checks": [
+    {
+      "file": "analysis_config.example.json",
+      "status": "static_check_passed",
+      "sha256": "9c1de4388330987e2cdd8257106dde67602a4bd0184c7b7f20f3e79c19ec898e"
+    },
+    {
+      "file": "analysis_core.py",
+      "status": "static_check_passed",
+      "sha256": "84640109390ab67cd8085cad3b98ccd5a8520fd60fa04293cc897870795d7e89"
+    },
+    {
+      "file": "collect_results.py",
+      "status": "static_check_passed",
+      "sha256": "39f65971fdca6097bb03e9a41d25c2226d9fcd9cc55c27ce2d5357ca2e5b439c"
+    },
+    {
+      "file": "compute_statistics.py",
+      "status": "static_check_passed",
+      "sha256": "7cee8106d8ad1812e0105c98c0b8a29a049d3b5e02ef367383b71c87aeb094cb"
+    },
+    {
+      "file": "make_figures.py",
+      "status": "static_check_passed",
+      "sha256": "6b3abcdfb196f49f6b805fd51bf02ea5489073f63a69b1c9ba2ae0b628f9433c"
+    },
+    {
+      "file": "evaluate_checkpoints.py",
+      "status": "static_check_passed",
+      "sha256": "ff620377cafd5a1a4b1a7e642a26cedcb043dda968f1b333a225c9ed68423ab0"
+    },
+    {
+      "file": "build_report_assets.py",
+      "status": "static_check_passed",
+      "sha256": "4192682601ff7fa68290e0ed4e556bdfadc4e6b5bba806d83cb56f9b6238a34d"
+    },
+    {
+      "file": "test_analysis.py",
+      "status": "static_check_passed",
+      "sha256": "36ec81fddf72a45952da6acb687e64fdc689bc4c1e4f1f15a9bfb347bf588202"
+    },
+    {
+      "file": "requirements-analysis.txt",
+      "status": "static_check_passed",
+      "sha256": "ef9a03910b71a279bd60ceea1dbf0e7348257c5c9ba4a42cdd0edd2b72c0d917"
+    },
+    {
+      "file": "README_REPORT_POSTER.md",
+      "status": "static_check_passed",
+      "sha256": "9da1661929e358c1b00d8d9db65b7b206c39d5c8133bb8a12192f8bb44ad3f23"
+    }
+  ],
+  "generated_tests_executed": false,
+  "real_results_processed": false,
+  "inference_executed": false,
+  "tpu_training_executed": false
+}

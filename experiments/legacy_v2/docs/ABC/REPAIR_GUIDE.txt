@@ -1,0 +1,201 @@
+修复与验证指南（REPAIR_GUIDE.txt）
+================================================================================
+本指南汇总实验 B、B-continued、C 的架构适配、接口对齐、训练调度变更、
+执行命令（Colab 与 TPU VM）以及在目标机器上的完整复验清单。
+代码尚未在目标 TPU 上执行，本文不声称已取得实验指标或硬件通过测试。
+
+一、接口对齐与公共模块变更总结
+--------------------------------------------------------------------------------
+1. common/datasets_and_eval.py 的向后兼容修改：
+   - 保留全部既有函数与类（LabeledSegDataset, ImageOnlyDataset, read_semi_split,
+     verify_geographic_manifest, evaluate_segmentation, save_nc_visualizations,
+     predict_full_image 等），实验 A 无需修改即可 100% 兼容运行。
+   - 内部辅助函数 _geometry 增加可选参数 return_valid_mask=False。当设置为 True 时，
+     生成同步进行几何旋转、翻转和平移的有效像素掩码（非 padding 区域为 1，padding 补零区域为 0）。
+   - UnlabeledMeanTeacherDataset:
+     * 保持入参格式为 (image_paths, crop_size=512)；
+     * 返回字典新增 'valid_mask' 键（torch.bool 类型，尺寸与 weak_img/strong_img 完全一致）；
+     * 确保伪标签置信度筛选不会将 padding 区域误判为高置信度背景（0），消除边界伪标签污染。
+   - SimCLRPairDataset:
+     * 保持返回 {'view1': tensor, 'view2': tensor} 字典，严格不返回 tuple 或 mask。
+
+2. 实验 B (exp_B_vegas_semisup.py)：
+   - 模型：采用与实验 A 完全一致的 UNetWithFCNHead（MMSegmentation 原生 UNet 骨干 + FCNHead 主头 + 0.4 辅助头）。
+   - 初始化：Student 模型按设定 seed 随机初始化；Teacher 模型深拷贝 Student 参数，设为 eval()，梯度冻结。
+   - 损失函数：
+     * 有标签监督损失：调用 student.compute_loss(imgs_l, masks_l)['loss']，与实验 A 监督损失完全对齐；
+     * 无标签一致性损失：Teacher 弱增强前向得到 softmax 概率，最大概率 >= conf_thresh 且 valid_mask 为 True 处作为伪标签；
+     * 纯固定形状张量运算 compute_unsupervised_loss 计算无监督交叉熵，避免动态布尔索引破坏 XLA 静态计算图；
+     * 当 batch 内有效伪标签像素为 0 时，通过乘 0.0 安全回传零损失，保证梯度图完整且无 NaN。
+   - 优化器与调度：
+     * 严格遵守 2026-12-03 规定，Student 使用 torch.optim.SGD(lr=0.001, momentum=0.0, dampening=0.0, weight_decay=1e-4, nesterov=False, foreach=False)；
+     * 禁用 AdamW；多项式学习率衰减 power=0.9，每步单次更新；Teacher 无优化器。
+   - EMA 更新：update_teacher_ema 对浮点参数和浮点 buffers（如 running_mean/var）做 EMA 衰减，对整数 buffers（如 num_batches_tracked）直接 copy。
+   - 选模与 Checkpoint 格式：
+     * 按照 Teacher 在 Vegas val 上的 building IoU 选模；
+     * 保存的 best_model.pth 和 latest_model.pth 规范包含 state_dict（实际选中的 Teacher 权重）、student_state_dict、teacher_state_dict、selected_model="teacher"、optimizer 状态、RNG 及详细配置哈希。
+
+3. 实验 B-continued 对照 (exp_B_continued_control.py)：
+   - 作为实验 F 的算力匹配对照组，不接触任何 NC 影像或标签。
+   - 从实验 B 产出的 best_model.pth 中读取规范 state_dict，严格初始化 Student 与 Teacher。
+   - 重新构建 SGD 优化器，重置学习率调度与指定额外预算（如 4000 iters），继续在 Vegas L+U 上训练。
+   - 在 checkpoint 与 run_config 中记录源 checkpoint 路径与 SHA256，确保血统可追溯。
+
+4. 实验 C (exp_C_simclr_pretrain_and_fewshot.py)：
+   - Stage 1 (SimCLR 预训练)：
+     * 仅使用 Vegas train 内的 L+U 图片，严格不读取 mask，不接触 val/test/NC 数据；
+     * 直接抽取 UNetWithFCNHead 的 native segmentor.backbone.encoder 阶段列表构建 SimCLRModule；
+     * 投影头使用 LayerNorm 避免极小 batch 下 BatchNorm 统计不稳；
+     * 标准 NT-Xent 对比损失，自相似度屏蔽，批量偏移配对；
+     * 使用 SGD 优化器更新 encoder 与 projector，保存 canonical encoder 权重 (simclr_encoder.pth)。
+   - Stage 2 (少标签微调)：
+     * 创建原生 UNetWithFCNHead，调用 load_encoder_weights 严格（strict=True）加载预训练权重，验证 100% 键匹配；
+     * Decoder 与分类头随机初始化；重置 SGD 优化器；
+     * 仅在 Vegas L 上监督微调，损失计算、评估方法与实验 A 完全一致；
+     * 产出的 simclr_encoder.pth 可直接被后续实验 D 复用。
+
+二、启动命令指南
+--------------------------------------------------------------------------------
+提示：在实际运行前，必须确保环境已安装 mmsegmentation==1.2.2、mmengine、编译版 mmcv。
+若在 Google Colab 或远程 TPU VM 上，请设置 PYTHONPATH 包含 common 目录。
+
+【环境准备（以课程 TPU VM 为例）】
+export PYTHONPATH=.
+WORK_DIR_BASE=/mnt/group/roof_solar/work_dirs
+VEGAS_ROOT=data/processed/spacenet_vegas
+NC_ROOT=data/processed/nc
+SPLIT_JSON=data/processed/spacenet_vegas/semi_splits.json
+
+1. 冒烟测试（Smoke Test - 20 迭代快速跑通全链路，不访问 NC 测试集）
+   # 实验 B 冒烟测试
+   python exp_B_vegas_semisup.py \
+       --vegas_root $VEGAS_ROOT \
+       --split_json $SPLIT_JSON \
+       --work_dir $WORK_DIR_BASE/exp_B \
+       --device tpu \
+       --smoke_test
+
+   # 实验 B-continued 冒烟测试
+   python exp_B_continued_control.py \
+       --vegas_root $VEGAS_ROOT \
+       --split_json $SPLIT_JSON \
+       --init_checkpoint $WORK_DIR_BASE/exp_B/seed_42/smoke/best_model.pth \
+       --work_dir $WORK_DIR_BASE/exp_B_continued \
+       --device tpu \
+       --smoke_test
+
+   # 实验 C 冒烟测试（包含 pretrain 与 finetune 两阶段）
+   python exp_C_simclr_pretrain_and_fewshot.py \
+       --vegas_root $VEGAS_ROOT \
+       --split_json $SPLIT_JSON \
+       --work_dir $WORK_DIR_BASE/exp_C \
+       --device tpu \
+       --stage both \
+       --smoke_test
+
+2. 过拟合验证（Overfit Test - 4 张样本验证损失收敛）
+   python exp_B_vegas_semisup.py \
+       --vegas_root $VEGAS_ROOT \
+       --split_json $SPLIT_JSON \
+       --work_dir $WORK_DIR_BASE/exp_B \
+       --device tpu \
+       --overfit_test
+
+   python exp_C_simclr_pretrain_and_fewshot.py \
+       --vegas_root $VEGAS_ROOT \
+       --split_json $SPLIT_JSON \
+       --work_dir $WORK_DIR_BASE/exp_C \
+       --device tpu \
+       --stage both \
+       --overfit_test
+
+3. 正式实验训练（Formal Runs - 4000 iters，多随机种子）
+   # 实验 B 正式训练（种子 42, 43, 44）
+   for SEED in 42 43 44; do
+       python exp_B_vegas_semisup.py \
+           --vegas_root $VEGAS_ROOT \
+           --nc_root $NC_ROOT \
+           --split_json $SPLIT_JSON \
+           --work_dir $WORK_DIR_BASE/exp_B \
+           --device tpu \
+           --seed $SEED \
+           --batch_size 4 \
+           --max_iters 4000 \
+           --val_interval 200
+   done
+
+   # 实验 B-continued 正式训练（以 seed 42 的 B 最佳模型出发）
+   python exp_B_continued_control.py \
+       --vegas_root $VEGAS_ROOT \
+       --nc_root $NC_ROOT \
+       --split_json $SPLIT_JSON \
+       --init_checkpoint $WORK_DIR_BASE/exp_B/seed_42/formal/best_model.pth \
+       --work_dir $WORK_DIR_BASE/exp_B_continued \
+       --device tpu \
+       --seed 42 \
+       --batch_size 4 \
+       --max_iters 4000 \
+       --val_interval 200
+
+   # 实验 C 正式训练（以 seed 42 为例）
+   python exp_C_simclr_pretrain_and_fewshot.py \
+       --vegas_root $VEGAS_ROOT \
+       --nc_root $NC_ROOT \
+       --split_json $SPLIT_JSON \
+       --work_dir $WORK_DIR_BASE/exp_C \
+       --device tpu \
+       --seed 42 \
+       --batch_size 4 \
+       --simclr_iters 2000 \
+       --max_iters 4000 \
+       --val_interval 200 \
+       --stage both
+
+4. 中断恢复训练（Resume 同一运行）
+   python exp_B_vegas_semisup.py \
+       --vegas_root $VEGAS_ROOT \
+       --nc_root $NC_ROOT \
+       --split_json $SPLIT_JSON \
+       --work_dir $WORK_DIR_BASE/exp_B \
+       --device tpu \
+       --seed 42 \
+       --resume $WORK_DIR_BASE/exp_B/seed_42/formal/latest_model.pth
+
+三、目标环境验证清单（Checklist）
+--------------------------------------------------------------------------------
+在远程 TPU VM 或实验机上部署后，依次核对以下条目：
+
+[ ] 1. 静态语法与导入检查：
+       python -m py_compile common/datasets_and_eval.py
+       python -m py_compile exp_B_vegas_semisup.py
+       python -m py_compile exp_B_continued_control.py
+       python -m py_compile exp_C_simclr_pretrain_and_fewshot.py
+[ ] 2. 既有单元测试与实验 A 回归：
+       python tests/test_pipeline.py
+       确认实验 A 契约测试全部通过，common 模块修改未破坏 A 的期望行为。
+[ ] 3. 无标签分支隔离检查：
+       检查 UnlabeledMeanTeacherDataset 与 SimCLRPairDataset 代码，确认只加载 images 目录，
+       未通过任何硬编码路径或参数打开 masks 或 masks_mmseg。
+[ ] 4. 掩码取值与标签验证：
+       确认本地 masks_mmseg 中的 PNG 像素仅含 0 和 1（0=背景，1=建筑）；
+       确认 padding 生成的有效区域外填充值为 255，且在 valid_mask 中标记为 False。
+[ ] 5. XLA 单芯片环境确认：
+       运行 python check_environment.py --device tpu，确保 torch_xla 后端为 TPU，
+       且为单进程（world_size=1）。
+[ ] 6. 伪标签纯静态运算与零有效处理：
+       运行实验 B 冒烟测试，验证当迭代初期 valid_pixels 极低或为 0 时，无监督损失正常输出 0.0，
+       反向传播不产生 NaN 或动态维度错误。
+[ ] 7. SimCLR 编码器迁移 100% 键覆盖：
+       运行实验 C 冒烟测试，观察 Stage 2 启动日志，确认 model.load_encoder_weights 成功匹配
+       Native UNet 的全部 encoder 权重键且无缺失/多余。
+[ ] 8. 中断恢复一致性：
+       在 CPU/TPU 模式下模拟一次人为中断，使用 --resume latest_model.pth 恢复，
+       确认模型与优化器状态、学习率及当前步数精确对齐，无二次扰动。
+
+四、尚需在运行前确认的数据与环境信息
+--------------------------------------------------------------------------------
+1. 实际数据路径：确认 /mnt/group/ 或本地磁盘上的 spacenet_vegas 与 nc 实际解压目录。
+2. semi_splits.json 是否存在且包含了 seeds["42"], seeds["43"], seeds["44"] 的划分。
+3. NC Charlotte 数据集中 images/test 与 masks_mmseg/test 是否一一对应；若缺失 masks_mmseg，
+   确认是否仅输出可视化图像（metrics 记录为 null）。
+4. 目标机器上安装的 mmcv 和 torch_xla 版本是否已编译支持当前 Python 与硬件架构。

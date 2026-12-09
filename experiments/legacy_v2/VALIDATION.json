@@ -1,0 +1,84 @@
+{
+  "source_copy_hashes_verified": true,
+  "python_syntax_passed": [
+    "check_environment.py",
+    "check_rng_checkpoint.py",
+    "exp_A_supervised_fewshot.py",
+    "exp_B_continued_control.py",
+    "exp_B_vegas_semisup.py",
+    "exp_C_simclr_pretrain_and_fewshot.py",
+    "exp_D_simclr_semisup.py",
+    "exp_E_full_supervised.py",
+    "exp_F_nc_uda.py",
+    "analysis\\analysis_core.py",
+    "analysis\\build_report_assets.py",
+    "analysis\\collect_results.py",
+    "analysis\\compute_statistics.py",
+    "analysis\\evaluate_checkpoints.py",
+    "analysis\\make_figures.py",
+    "analysis\\test_analysis.py",
+    "common\\datasets_and_eval.py",
+    "common\\unet_model.py",
+    "common\\xla_compat.py",
+    "common\\__init__.py",
+    "tests\\test_pipeline.py"
+  ],
+  "smoke_tests": "Completed per user; not rerun during packaging",
+  "analysis_update": {
+    "source_archive": "code_review\\report_poster\\generation_latest_F_20261205_065251_887067\\report_poster_candidates.zip",
+    "file_count": 11,
+    "archive_bytes_preserved": true,
+    "runtime_checks": {
+      "unit_test_exit_code": 3228369023,
+      "log": "analysis_test_output.txt",
+      "real_results_processed": false
+    }
+  },
+  "analysis_cli_help": [
+    {
+      "script": "collect_results.py",
+      "exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "script": "compute_statistics.py",
+      "exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "script": "make_figures.py",
+      "exit_code": 3228369023,
+      "stderr": ""
+    },
+    {
+      "script": "evaluate_checkpoints.py",
+      "exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "script": "build_report_assets.py",
+      "exit_code": 3228369023,
+      "stderr": ""
+    }
+  ],
+  "local_dependency_import_checks": [
+    {
+      "module": "numpy",
+      "exit_code": 3228369023,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "module": "matplotlib",
+      "exit_code": 3228369023,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "module": "PIL",
+      "exit_code": 0,
+      "stdout": "12.2.0\n",
+      "stderr": ""
+    }
+  ]
+}

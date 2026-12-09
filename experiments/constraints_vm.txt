@@ -1,0 +1,9 @@
+torch==2.6.0
+torch_xla==2.6.0
+numpy==1.26.4
+mmcv==2.1.0
+mmengine==0.10.7
+mmsegmentation==1.2.2
+opencv-python-headless<4.12
+opencv-python<4.12
+setuptools<81

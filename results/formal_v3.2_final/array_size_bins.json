@@ -1,0 +1,14 @@
+{
+  "thresholds": [
+    161.0,
+    305.3333333333321
+  ],
+  "units": "pixels at 0.3 m",
+  "rule": "small <= t1 < medium <= t2 < large",
+  "n_arrays": 14436,
+  "n_images": 300,
+  "connectivity": 8,
+  "source": "CA train reference masks",
+  "split_csv_sha256": "5b7c04ddd813cb8b161ad347b1a2bed25689bc978b738238fab1fe1824add72f",
+  "created": "2026-12-08 09:03:19"
+}

@@ -1,0 +1,519 @@
+===== A_42 started 2026-12-08 09:03:24
+torch=2.6.0+cu124, torch_xla=2.6.0, backend=TPU
+Device: xla:0; single-process; hardware model is not inferred
+/home/yachen_he/venvs/roof-solar/lib/python3.10/site-packages/mmseg/models/decode_heads/decode_head.py:120: UserWarning: For binary segmentation, we suggest using`out_channels = 1` to define the outputchannels of segmentor, and use `threshold`to convert `seg_logits` into a predictionapplying a threshold
+  warnings.warn('For binary segmentation, we suggest using'
+/home/yachen_he/venvs/roof-solar/lib/python3.10/site-packages/mmseg/models/builder.py:36: UserWarning: ``build_loss`` would be deprecated soon, please use ``mmseg.registry.MODELS.build()`` 
+  warnings.warn('``build_loss`` would be deprecated soon, please use '
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.0.0.convs.0.conv.weight - torch.Size([64, 3, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.0.0.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.0.0.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.0.0.convs.1.conv.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.0.0.convs.1.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.0.0.convs.1.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.1.1.convs.0.conv.weight - torch.Size([128, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.1.1.convs.0.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.1.1.convs.0.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.1.1.convs.1.conv.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.1.1.convs.1.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.1.1.convs.1.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.2.1.convs.0.conv.weight - torch.Size([256, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.2.1.convs.0.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.2.1.convs.0.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.2.1.convs.1.conv.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.2.1.convs.1.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.2.1.convs.1.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.3.1.convs.0.conv.weight - torch.Size([512, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.3.1.convs.0.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.3.1.convs.0.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.3.1.convs.1.conv.weight - torch.Size([512, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.3.1.convs.1.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.3.1.convs.1.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.4.1.convs.0.conv.weight - torch.Size([1024, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.4.1.convs.0.gn.weight - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.4.1.convs.0.gn.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.4.1.convs.1.conv.weight - torch.Size([1024, 1024, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.4.1.convs.1.gn.weight - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.encoder.4.1.convs.1.gn.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.0.conv.weight - torch.Size([64, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.1.conv.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.1.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.1.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.0.upsample.interp_upsample.1.conv.weight - torch.Size([64, 128, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.0.upsample.interp_upsample.1.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.0.upsample.interp_upsample.1.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.0.conv.weight - torch.Size([128, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.0.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.0.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.1.conv.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.1.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.1.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.1.upsample.interp_upsample.1.conv.weight - torch.Size([128, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.1.upsample.interp_upsample.1.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.1.upsample.interp_upsample.1.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.0.conv.weight - torch.Size([256, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.0.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.0.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.1.conv.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.1.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.1.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.2.upsample.interp_upsample.1.conv.weight - torch.Size([256, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.2.upsample.interp_upsample.1.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.2.upsample.interp_upsample.1.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.0.conv.weight - torch.Size([512, 1024, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.0.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.0.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.1.conv.weight - torch.Size([512, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.1.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.1.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.3.upsample.interp_upsample.1.conv.weight - torch.Size([512, 1024, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.3.upsample.interp_upsample.1.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+backbone.decoder.3.upsample.interp_upsample.1.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+decode_head.conv_seg.weight - torch.Size([2, 64, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+decode_head.conv_seg.bias - torch.Size([2]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+decode_head.convs.0.conv.weight - torch.Size([64, 64, 3, 3]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+decode_head.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+decode_head.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+auxiliary_head.conv_seg.weight - torch.Size([2, 64, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+auxiliary_head.conv_seg.bias - torch.Size([2]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/08 09:03:45 - mmengine - INFO - 
+auxiliary_head.convs.0.conv.weight - torch.Size([64, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+auxiliary_head.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/08 09:03:45 - mmengine - INFO - 
+auxiliary_head.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+[A] train L=60; mode=formal; start=0
+iter=1/4000 loss=0.926552 lr=0.01 grad_norm=2.8323
+iter=20/4000 loss=0.012584 lr=0.00995724 grad_norm=0.0868
+iter=40/4000 loss=0.029353 lr=0.00991221 grad_norm=0.1323
+iter=60/4000 loss=0.034336 lr=0.00986715 grad_norm=0.2085
+iter=80/4000 loss=0.014286 lr=0.00982207 grad_norm=0.1072
+iter=100/4000 loss=0.018446 lr=0.00977697 grad_norm=0.0802
+iter=120/4000 loss=0.012957 lr=0.00973185 grad_norm=0.0810
+iter=140/4000 loss=0.037185 lr=0.0096867 grad_norm=0.3047
+iter=160/4000 loss=0.005529 lr=0.00964153 grad_norm=0.0912
+iter=180/4000 loss=0.019116 lr=0.00959633 grad_norm=0.1479
+iter=200/4000 loss=0.010165 lr=0.00955112 grad_norm=0.0515
+iter=220/4000 loss=0.762722 lr=0.00950587 grad_norm=4.0914
+iter=240/4000 loss=0.027586 lr=0.00946061 grad_norm=0.1547
+iter=260/4000 loss=0.012764 lr=0.00941532 grad_norm=0.1005
+iter=280/4000 loss=0.108335 lr=0.00937 grad_norm=0.4854
+iter=300/4000 loss=0.426955 lr=0.00932466 grad_norm=2.1848
+iter=320/4000 loss=0.021689 lr=0.0092793 grad_norm=0.2469
+iter=340/4000 loss=0.114668 lr=0.00923391 grad_norm=0.8198
+iter=360/4000 loss=0.012055 lr=0.0091885 grad_norm=0.0803
+iter=380/4000 loss=0.023449 lr=0.00914306 grad_norm=0.2860
+iter=400/4000 loss=0.016391 lr=0.0090976 grad_norm=0.1077
+iter=420/4000 loss=0.022519 lr=0.00905211 grad_norm=0.2193
+iter=440/4000 loss=0.012087 lr=0.0090066 grad_norm=0.2591
+iter=460/4000 loss=0.013170 lr=0.00896106 grad_norm=0.0711
+iter=480/4000 loss=0.010495 lr=0.00891549 grad_norm=0.0750
+iter=500/4000 loss=0.009600 lr=0.0088699 grad_norm=0.0683
+iter=520/4000 loss=0.045190 lr=0.00882429 grad_norm=0.4799
+iter=540/4000 loss=0.003995 lr=0.00877864 grad_norm=0.0596
+iter=560/4000 loss=0.013279 lr=0.00873297 grad_norm=0.0961
+iter=580/4000 loss=0.020627 lr=0.00868728 grad_norm=0.1492
+iter=600/4000 loss=0.012623 lr=0.00864156 grad_norm=0.0621
+iter=620/4000 loss=0.026442 lr=0.00859581 grad_norm=0.1546
+iter=640/4000 loss=0.259170 lr=0.00855003 grad_norm=1.8802
+iter=660/4000 loss=0.013446 lr=0.00850423 grad_norm=0.1247
+iter=680/4000 loss=0.016305 lr=0.0084584 grad_norm=0.0623
+iter=700/4000 loss=0.031215 lr=0.00841254 grad_norm=0.1605
+iter=720/4000 loss=0.080200 lr=0.00836665 grad_norm=0.8159
+iter=740/4000 loss=0.042351 lr=0.00832074 grad_norm=0.0976
+iter=760/4000 loss=0.064179 lr=0.00827479 grad_norm=0.4629
+iter=780/4000 loss=0.010922 lr=0.00822882 grad_norm=0.1564
+iter=800/4000 loss=0.190771 lr=0.00818282 grad_norm=1.8170
+iter=820/4000 loss=0.118283 lr=0.00813679 grad_norm=0.8708
+iter=840/4000 loss=0.004907 lr=0.00809074 grad_norm=0.0496
+iter=860/4000 loss=0.005174 lr=0.00804465 grad_norm=0.0848
+iter=880/4000 loss=0.025879 lr=0.00799853 grad_norm=0.1475
+iter=900/4000 loss=0.037524 lr=0.00795239 grad_norm=0.5281
+iter=920/4000 loss=0.006393 lr=0.00790621 grad_norm=0.0886
+iter=940/4000 loss=0.028047 lr=0.00786001 grad_norm=0.4490
+iter=960/4000 loss=0.041174 lr=0.00781377 grad_norm=0.2450
+iter=980/4000 loss=0.027894 lr=0.00776751 grad_norm=0.1018
+iter=1000/4000 loss=0.010744 lr=0.00772121 grad_norm=0.1377
+iter=1020/4000 loss=0.008752 lr=0.00767488 grad_norm=0.1123
+iter=1040/4000 loss=0.080339 lr=0.00762853 grad_norm=0.2311
+iter=1060/4000 loss=0.013013 lr=0.00758214 grad_norm=0.1201
+iter=1080/4000 loss=0.008142 lr=0.00753571 grad_norm=0.1257
+iter=1100/4000 loss=0.089369 lr=0.00748926 grad_norm=0.7700
+iter=1120/4000 loss=0.011202 lr=0.00744278 grad_norm=0.2472
+iter=1140/4000 loss=0.010429 lr=0.00739626 grad_norm=0.1354
+iter=1160/4000 loss=0.056412 lr=0.00734971 grad_norm=0.4568
+iter=1180/4000 loss=0.035671 lr=0.00730313 grad_norm=0.1770
+iter=1200/4000 loss=0.019802 lr=0.00725651 grad_norm=0.3072
+iter=1220/4000 loss=0.037865 lr=0.00720986 grad_norm=0.2692
+iter=1240/4000 loss=0.014427 lr=0.00716318 grad_norm=0.1017
+iter=1260/4000 loss=0.130280 lr=0.00711646 grad_norm=2.0318
+iter=1280/4000 loss=0.016556 lr=0.00706971 grad_norm=0.1191
+iter=1300/4000 loss=0.020534 lr=0.00702293 grad_norm=0.2128
+iter=1320/4000 loss=0.042977 lr=0.00697611 grad_norm=0.5955
+iter=1340/4000 loss=0.014534 lr=0.00692925 grad_norm=0.3198
+iter=1360/4000 loss=0.019418 lr=0.00688236 grad_norm=0.1695
+iter=1380/4000 loss=0.017131 lr=0.00683544 grad_norm=0.1366
+iter=1400/4000 loss=0.043543 lr=0.00678848 grad_norm=0.1553
+iter=1420/4000 loss=0.018263 lr=0.00674148 grad_norm=0.1517
+iter=1440/4000 loss=0.016622 lr=0.00669445 grad_norm=0.3190
+iter=1460/4000 loss=0.012117 lr=0.00664738 grad_norm=0.1845
+iter=1480/4000 loss=0.008256 lr=0.00660027 grad_norm=0.0802
+iter=1500/4000 loss=0.028822 lr=0.00655312 grad_norm=0.5495
+iter=1520/4000 loss=0.075013 lr=0.00650594 grad_norm=0.5237
+iter=1540/4000 loss=0.009129 lr=0.00645872 grad_norm=0.0589
+iter=1560/4000 loss=0.227833 lr=0.00641146 grad_norm=2.5853
+iter=1580/4000 loss=0.112655 lr=0.00636416 grad_norm=2.2958
+iter=1600/4000 loss=0.003179 lr=0.00631683 grad_norm=0.0646
+iter=1620/4000 loss=0.033580 lr=0.00626945 grad_norm=0.2991
+iter=1640/4000 loss=0.014983 lr=0.00622203 grad_norm=0.1137
+iter=1660/4000 loss=0.012945 lr=0.00617458 grad_norm=0.1247
+iter=1680/4000 loss=0.017142 lr=0.00612708 grad_norm=0.2141
+iter=1700/4000 loss=0.015928 lr=0.00607954 grad_norm=0.1046
+iter=1720/4000 loss=0.007027 lr=0.00603196 grad_norm=0.0689
+iter=1740/4000 loss=0.004142 lr=0.00598434 grad_norm=0.0796
+iter=1760/4000 loss=0.013702 lr=0.00593668 grad_norm=0.1345
+iter=1780/4000 loss=0.035994 lr=0.00588897 grad_norm=1.0922
+iter=1800/4000 loss=0.008584 lr=0.00584123 grad_norm=0.0864
+iter=1820/4000 loss=0.021631 lr=0.00579343 grad_norm=0.5376
+iter=1840/4000 loss=0.020647 lr=0.0057456 grad_norm=0.5138
+iter=1860/4000 loss=0.016233 lr=0.00569772 grad_norm=0.2593
+iter=1880/4000 loss=0.016105 lr=0.00564979 grad_norm=0.1360
+iter=1900/4000 loss=0.028900 lr=0.00560182 grad_norm=0.1431
+iter=1920/4000 loss=0.005546 lr=0.00555381 grad_norm=0.2308
+iter=1940/4000 loss=0.006354 lr=0.00550575 grad_norm=0.0575
+iter=1960/4000 loss=0.007712 lr=0.00545764 grad_norm=0.1399
+iter=1980/4000 loss=0.010126 lr=0.00540948 grad_norm=0.0741
+iter=2000/4000 loss=0.010362 lr=0.00536128 grad_norm=0.2499
+{"iter": 2000, "lr": 0.005361278742695965, "ca_val": {"pv_iou": 0.20695303576364804, "pv_dice": 0.3429346952720614, "pv_f1": 0.3429346952720614, "pv_precision": 0.2757564016918866, "pv_recall": 0.4533862083593102, "miou": 0.6029170840118371, "tp": 634869, "fp": 1667413, "fn": 765414, "tn": 2171932304, "samples": 87}, "ca_val_aux": null}
+iter=2020/4000 loss=0.013378 lr=0.00531303 grad_norm=0.1648
+iter=2040/4000 loss=0.018675 lr=0.00526473 grad_norm=0.2183
+iter=2060/4000 loss=0.014209 lr=0.00521638 grad_norm=0.1599
+iter=2080/4000 loss=0.005375 lr=0.00516798 grad_norm=0.0310
+iter=2100/4000 loss=0.002625 lr=0.00511953 grad_norm=0.0565
+iter=2120/4000 loss=0.014796 lr=0.00507103 grad_norm=0.2872
+iter=2140/4000 loss=0.008653 lr=0.00502247 grad_norm=0.1775
+iter=2160/4000 loss=0.013165 lr=0.00497387 grad_norm=0.5539
+iter=2180/4000 loss=0.014032 lr=0.00492521 grad_norm=0.1610
+iter=2200/4000 loss=0.007217 lr=0.0048765 grad_norm=0.0844
+iter=2220/4000 loss=0.023024 lr=0.00482774 grad_norm=0.1958
+iter=2240/4000 loss=0.017776 lr=0.00477892 grad_norm=0.1684
+iter=2260/4000 loss=0.016595 lr=0.00473004 grad_norm=0.1544
+iter=2280/4000 loss=0.036095 lr=0.00468111 grad_norm=0.2984
+iter=2300/4000 loss=0.012230 lr=0.00463212 grad_norm=0.2526
+iter=2320/4000 loss=0.012571 lr=0.00458307 grad_norm=0.1096
+iter=2340/4000 loss=0.011065 lr=0.00453397 grad_norm=0.0979
+iter=2360/4000 loss=0.037580 lr=0.00448481 grad_norm=0.2731
+iter=2380/4000 loss=0.010305 lr=0.00443558 grad_norm=0.0889
+iter=2400/4000 loss=0.061557 lr=0.0043863 grad_norm=0.6765
+iter=2420/4000 loss=0.007221 lr=0.00433695 grad_norm=0.1738
+iter=2440/4000 loss=0.051033 lr=0.00428754 grad_norm=0.1898
+iter=2460/4000 loss=0.011187 lr=0.00423807 grad_norm=0.1156
+iter=2480/4000 loss=0.004915 lr=0.00418854 grad_norm=0.0630
+iter=2500/4000 loss=0.006701 lr=0.00413894 grad_norm=0.1223
+iter=2520/4000 loss=0.042736 lr=0.00408927 grad_norm=1.4942
+iter=2540/4000 loss=0.013683 lr=0.00403953 grad_norm=0.1707
+iter=2560/4000 loss=0.050667 lr=0.00398973 grad_norm=0.9538
+iter=2580/4000 loss=0.021271 lr=0.00393986 grad_norm=0.4471
+iter=2600/4000 loss=0.004437 lr=0.00388992 grad_norm=0.1252
+iter=2620/4000 loss=0.011275 lr=0.0038399 grad_norm=0.0862
+iter=2640/4000 loss=0.003778 lr=0.00378982 grad_norm=0.0832
+iter=2660/4000 loss=0.017367 lr=0.00373966 grad_norm=0.1942
+iter=2680/4000 loss=0.044761 lr=0.00368942 grad_norm=0.6548
+iter=2700/4000 loss=0.005839 lr=0.00363911 grad_norm=0.1043
+iter=2720/4000 loss=0.004356 lr=0.00358873 grad_norm=0.0639
+iter=2740/4000 loss=0.002202 lr=0.00353826 grad_norm=0.1050
+iter=2760/4000 loss=0.005944 lr=0.00348771 grad_norm=0.2594
+iter=2780/4000 loss=0.008786 lr=0.00343708 grad_norm=0.1542
+iter=2800/4000 loss=0.008818 lr=0.00338637 grad_norm=0.1017
+iter=2820/4000 loss=0.005955 lr=0.00333558 grad_norm=0.3255
+iter=2840/4000 loss=0.018732 lr=0.00328469 grad_norm=0.4685
+iter=2860/4000 loss=0.007150 lr=0.00323373 grad_norm=0.1557
+iter=2880/4000 loss=0.008167 lr=0.00318267 grad_norm=0.1536
+iter=2900/4000 loss=0.007052 lr=0.00313152 grad_norm=0.2256
+iter=2920/4000 loss=0.018169 lr=0.00308027 grad_norm=0.9456
+iter=2940/4000 loss=0.008980 lr=0.00302893 grad_norm=0.3034
+iter=2960/4000 loss=0.007028 lr=0.0029775 grad_norm=0.0812
+iter=2980/4000 loss=0.001975 lr=0.00292597 grad_norm=0.0302
+iter=3000/4000 loss=0.008163 lr=0.00287433 grad_norm=0.1167
+iter=3020/4000 loss=0.011916 lr=0.00282259 grad_norm=0.1586
+iter=3040/4000 loss=0.016059 lr=0.00277075 grad_norm=0.5397
+iter=3060/4000 loss=0.037384 lr=0.0027188 grad_norm=0.2366
+iter=3080/4000 loss=0.009289 lr=0.00266673 grad_norm=0.1777
+iter=3100/4000 loss=0.042284 lr=0.00261456 grad_norm=0.5730
+iter=3120/4000 loss=0.076481 lr=0.00256227 grad_norm=2.0864
+iter=3140/4000 loss=0.003806 lr=0.00250986 grad_norm=0.1208
+iter=3160/4000 loss=0.002092 lr=0.00245732 grad_norm=0.0578
+iter=3180/4000 loss=0.022220 lr=0.00240467 grad_norm=0.2466
+iter=3200/4000 loss=0.009009 lr=0.00235188 grad_norm=0.1187
+iter=3220/4000 loss=0.027103 lr=0.00229896 grad_norm=0.4388
+iter=3240/4000 loss=0.025230 lr=0.00224591 grad_norm=0.2185
+iter=3260/4000 loss=0.014127 lr=0.00219272 grad_norm=0.3010
+iter=3280/4000 loss=0.070898 lr=0.00213938 grad_norm=0.4401
+iter=3300/4000 loss=0.009371 lr=0.00208589 grad_norm=0.1306
+iter=3320/4000 loss=0.006718 lr=0.00203226 grad_norm=0.0930
+iter=3340/4000 loss=0.004804 lr=0.00197846 grad_norm=0.1245
+iter=3360/4000 loss=0.007686 lr=0.0019245 grad_norm=0.1099
+iter=3380/4000 loss=0.008591 lr=0.00187037 grad_norm=0.1077
+iter=3400/4000 loss=0.029303 lr=0.00181607 grad_norm=0.4875
+iter=3420/4000 loss=0.002831 lr=0.00176159 grad_norm=0.1205
+iter=3440/4000 loss=0.004302 lr=0.00170692 grad_norm=0.1572
+iter=3460/4000 loss=0.005195 lr=0.00165205 grad_norm=0.0788
+iter=3480/4000 loss=0.014441 lr=0.00159698 grad_norm=0.2573
+iter=3500/4000 loss=0.002876 lr=0.0015417 grad_norm=0.1094
+iter=3520/4000 loss=0.036475 lr=0.0014862 grad_norm=0.5642
+iter=3540/4000 loss=0.008320 lr=0.00143046 grad_norm=0.3023
+iter=3560/4000 loss=0.005597 lr=0.00137449 grad_norm=0.0933
+iter=3580/4000 loss=0.010202 lr=0.00131826 grad_norm=0.1163
+iter=3600/4000 loss=0.006771 lr=0.00126176 grad_norm=0.0816
+iter=3620/4000 loss=0.013707 lr=0.00120498 grad_norm=0.1575
+iter=3640/4000 loss=0.009375 lr=0.0011479 grad_norm=0.1430
+iter=3660/4000 loss=0.007763 lr=0.0010905 grad_norm=0.1144
+iter=3680/4000 loss=0.031334 lr=0.00103276 grad_norm=0.9018
+iter=3700/4000 loss=0.013522 lr=0.000974666 grad_norm=0.4521
+iter=3720/4000 loss=0.018173 lr=0.000916182 grad_norm=0.9528
+iter=3740/4000 loss=0.005322 lr=0.00085728 grad_norm=0.0676
+iter=3760/4000 loss=0.003211 lr=0.000797924 grad_norm=0.0459
+iter=3780/4000 loss=0.008194 lr=0.000738073 grad_norm=0.1050
+iter=3800/4000 loss=0.006728 lr=0.000677677 grad_norm=0.1519
+iter=3820/4000 loss=0.002369 lr=0.000616676 grad_norm=0.0613
+iter=3840/4000 loss=0.014105 lr=0.000554995 grad_norm=0.1127
+iter=3860/4000 loss=0.004552 lr=0.000492542 grad_norm=0.0973
+iter=3880/4000 loss=0.005672 lr=0.000429193 grad_norm=0.1588
+iter=3900/4000 loss=0.008771 lr=0.000364784 grad_norm=0.1880
+iter=3920/4000 loss=0.005476 lr=0.000299077 grad_norm=0.1176
+iter=3940/4000 loss=0.002852 lr=0.000231709 grad_norm=0.0432
+iter=3960/4000 loss=0.013481 lr=0.000162051 grad_norm=0.3156
+iter=3980/4000 loss=0.022033 lr=8.87449e-05 grad_norm=0.3783
+iter=4000/4000 loss=0.006511 lr=5.72989e-06 grad_norm=0.0910
+{"iter": 4000, "lr": 5.7298863474802504e-06, "ca_val": {"pv_iou": 0.21262044044011602, "pv_dice": 0.3506792947724784, "pv_f1": 0.3506792947724784, "pv_precision": 0.2802058498674678, "pv_recall": 0.46851315055599474, "miou": 0.6057515461884916, "tp": 656051, "fp": 1685267, "fn": 744232, "tn": 2171914450, "samples": 87}, "ca_val_aux": {"pv_iou": 0.21719224987528152, "pv_dice": 0.3568741912340239, "pv_f1": 0.3568741912340239, "pv_precision": 0.28818882419732805, "pv_recall": 0.46854457277564604, "miou": 0.6080523498718469, "tp": 656095, "fp": 1620520, "fn": 744188, "tn": 2171979197, "samples": 87}}
+Finished A: /mnt/group/roof_solar/results/formal_v3.2_final/exp_A/seed_42/formal
+real 3144.61
+user 4018.38
+sys 378.17

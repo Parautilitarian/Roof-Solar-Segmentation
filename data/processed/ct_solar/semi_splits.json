@@ -1,0 +1,570 @@
+{
+  "l_ratio": 0.2,
+  "seeds": {
+    "42": {
+      "labeled": [
+        {
+          "image": "images/train/035895_se.png",
+          "mask": "masks_mmseg/train/035895_se.png"
+        },
+        {
+          "image": "images/train/040850_nw.png",
+          "mask": "masks_mmseg/train/040850_nw.png"
+        },
+        {
+          "image": "images/train/075860_sw.png",
+          "mask": "masks_mmseg/train/075860_sw.png"
+        },
+        {
+          "image": "images/train/080680_sw.png",
+          "mask": "masks_mmseg/train/080680_sw.png"
+        },
+        {
+          "image": "images/train/080730_se.png",
+          "mask": "masks_mmseg/train/080730_se.png"
+        },
+        {
+          "image": "images/train/155705_sw.png",
+          "mask": "masks_mmseg/train/155705_sw.png"
+        },
+        {
+          "image": "images/train/855610_ne.png",
+          "mask": "masks_mmseg/train/855610_ne.png"
+        },
+        {
+          "image": "images/train/860930_nw.png",
+          "mask": "masks_mmseg/train/860930_nw.png"
+        },
+        {
+          "image": "images/train/960845_se.png",
+          "mask": "masks_mmseg/train/960845_se.png"
+        },
+        {
+          "image": "images/train/960865_ne.png",
+          "mask": "masks_mmseg/train/960865_ne.png"
+        },
+        {
+          "image": "images/train/975745_sw.png",
+          "mask": "masks_mmseg/train/975745_sw.png"
+        }
+      ],
+      "unlabeled": [
+        {
+          "image": "images/train/000800_ne.png"
+        },
+        {
+          "image": "images/train/005680_sw.png"
+        },
+        {
+          "image": "images/train/005815_ne.png"
+        },
+        {
+          "image": "images/train/005865_sw.png"
+        },
+        {
+          "image": "images/train/015750_sw.png"
+        },
+        {
+          "image": "images/train/015840_se.png"
+        },
+        {
+          "image": "images/train/035830_sw.png"
+        },
+        {
+          "image": "images/train/035860_ne.png"
+        },
+        {
+          "image": "images/train/035895_ne.png"
+        },
+        {
+          "image": "images/train/040835_se.png"
+        },
+        {
+          "image": "images/train/050885_ne.png"
+        },
+        {
+          "image": "images/train/060855_se.png"
+        },
+        {
+          "image": "images/train/070720_se.png"
+        },
+        {
+          "image": "images/train/070870_nw.png"
+        },
+        {
+          "image": "images/train/075865_se.png"
+        },
+        {
+          "image": "images/train/075880_se.png"
+        },
+        {
+          "image": "images/train/145695_sw.png"
+        },
+        {
+          "image": "images/train/150830_sw.png"
+        },
+        {
+          "image": "images/train/185895_se.png"
+        },
+        {
+          "image": "images/train/205770_ne.png"
+        },
+        {
+          "image": "images/train/225780_se.png"
+        },
+        {
+          "image": "images/train/245715_se.png"
+        },
+        {
+          "image": "images/train/760585_sw.png"
+        },
+        {
+          "image": "images/train/795585_ne.png"
+        },
+        {
+          "image": "images/train/810785_se.png"
+        },
+        {
+          "image": "images/train/825680_nw.png"
+        },
+        {
+          "image": "images/train/830745_se.png"
+        },
+        {
+          "image": "images/train/860620_sw.png"
+        },
+        {
+          "image": "images/train/860635_nw.png"
+        },
+        {
+          "image": "images/train/870630_ne.png"
+        },
+        {
+          "image": "images/train/875635_ne.png"
+        },
+        {
+          "image": "images/train/875790_ne.png"
+        },
+        {
+          "image": "images/train/885630_sw.png"
+        },
+        {
+          "image": "images/train/885640_sw.png"
+        },
+        {
+          "image": "images/train/885645_se.png"
+        },
+        {
+          "image": "images/train/890655_sw.png"
+        },
+        {
+          "image": "images/train/900665_sw.png"
+        },
+        {
+          "image": "images/train/905670_sw.png"
+        },
+        {
+          "image": "images/train/910795_ne.png"
+        },
+        {
+          "image": "images/train/935665_ne.png"
+        },
+        {
+          "image": "images/train/940785_sw.png"
+        },
+        {
+          "image": "images/train/960660_se.png"
+        },
+        {
+          "image": "images/train/960815_sw.png"
+        },
+        {
+          "image": "images/train/965740_nw.png"
+        },
+        {
+          "image": "images/train/965765_nw.png"
+        },
+        {
+          "image": "images/train/980760_sw.png"
+        }
+      ]
+    },
+    "43": {
+      "labeled": [
+        {
+          "image": "images/train/040835_se.png",
+          "mask": "masks_mmseg/train/040835_se.png"
+        },
+        {
+          "image": "images/train/070720_se.png",
+          "mask": "masks_mmseg/train/070720_se.png"
+        },
+        {
+          "image": "images/train/075865_se.png",
+          "mask": "masks_mmseg/train/075865_se.png"
+        },
+        {
+          "image": "images/train/080730_se.png",
+          "mask": "masks_mmseg/train/080730_se.png"
+        },
+        {
+          "image": "images/train/150830_sw.png",
+          "mask": "masks_mmseg/train/150830_sw.png"
+        },
+        {
+          "image": "images/train/185895_se.png",
+          "mask": "masks_mmseg/train/185895_se.png"
+        },
+        {
+          "image": "images/train/760585_sw.png",
+          "mask": "masks_mmseg/train/760585_sw.png"
+        },
+        {
+          "image": "images/train/860620_sw.png",
+          "mask": "masks_mmseg/train/860620_sw.png"
+        },
+        {
+          "image": "images/train/870630_ne.png",
+          "mask": "masks_mmseg/train/870630_ne.png"
+        },
+        {
+          "image": "images/train/885640_sw.png",
+          "mask": "masks_mmseg/train/885640_sw.png"
+        },
+        {
+          "image": "images/train/965740_nw.png",
+          "mask": "masks_mmseg/train/965740_nw.png"
+        }
+      ],
+      "unlabeled": [
+        {
+          "image": "images/train/000800_ne.png"
+        },
+        {
+          "image": "images/train/005680_sw.png"
+        },
+        {
+          "image": "images/train/005815_ne.png"
+        },
+        {
+          "image": "images/train/005865_sw.png"
+        },
+        {
+          "image": "images/train/015750_sw.png"
+        },
+        {
+          "image": "images/train/015840_se.png"
+        },
+        {
+          "image": "images/train/035830_sw.png"
+        },
+        {
+          "image": "images/train/035860_ne.png"
+        },
+        {
+          "image": "images/train/035895_ne.png"
+        },
+        {
+          "image": "images/train/035895_se.png"
+        },
+        {
+          "image": "images/train/040850_nw.png"
+        },
+        {
+          "image": "images/train/050885_ne.png"
+        },
+        {
+          "image": "images/train/060855_se.png"
+        },
+        {
+          "image": "images/train/070870_nw.png"
+        },
+        {
+          "image": "images/train/075860_sw.png"
+        },
+        {
+          "image": "images/train/075880_se.png"
+        },
+        {
+          "image": "images/train/080680_sw.png"
+        },
+        {
+          "image": "images/train/145695_sw.png"
+        },
+        {
+          "image": "images/train/155705_sw.png"
+        },
+        {
+          "image": "images/train/205770_ne.png"
+        },
+        {
+          "image": "images/train/225780_se.png"
+        },
+        {
+          "image": "images/train/245715_se.png"
+        },
+        {
+          "image": "images/train/795585_ne.png"
+        },
+        {
+          "image": "images/train/810785_se.png"
+        },
+        {
+          "image": "images/train/825680_nw.png"
+        },
+        {
+          "image": "images/train/830745_se.png"
+        },
+        {
+          "image": "images/train/855610_ne.png"
+        },
+        {
+          "image": "images/train/860635_nw.png"
+        },
+        {
+          "image": "images/train/860930_nw.png"
+        },
+        {
+          "image": "images/train/875635_ne.png"
+        },
+        {
+          "image": "images/train/875790_ne.png"
+        },
+        {
+          "image": "images/train/885630_sw.png"
+        },
+        {
+          "image": "images/train/885645_se.png"
+        },
+        {
+          "image": "images/train/890655_sw.png"
+        },
+        {
+          "image": "images/train/900665_sw.png"
+        },
+        {
+          "image": "images/train/905670_sw.png"
+        },
+        {
+          "image": "images/train/910795_ne.png"
+        },
+        {
+          "image": "images/train/935665_ne.png"
+        },
+        {
+          "image": "images/train/940785_sw.png"
+        },
+        {
+          "image": "images/train/960660_se.png"
+        },
+        {
+          "image": "images/train/960815_sw.png"
+        },
+        {
+          "image": "images/train/960845_se.png"
+        },
+        {
+          "image": "images/train/960865_ne.png"
+        },
+        {
+          "image": "images/train/965765_nw.png"
+        },
+        {
+          "image": "images/train/975745_sw.png"
+        },
+        {
+          "image": "images/train/980760_sw.png"
+        }
+      ]
+    },
+    "44": {
+      "labeled": [
+        {
+          "image": "images/train/060855_se.png",
+          "mask": "masks_mmseg/train/060855_se.png"
+        },
+        {
+          "image": "images/train/075865_se.png",
+          "mask": "masks_mmseg/train/075865_se.png"
+        },
+        {
+          "image": "images/train/155705_sw.png",
+          "mask": "masks_mmseg/train/155705_sw.png"
+        },
+        {
+          "image": "images/train/795585_ne.png",
+          "mask": "masks_mmseg/train/795585_ne.png"
+        },
+        {
+          "image": "images/train/810785_se.png",
+          "mask": "masks_mmseg/train/810785_se.png"
+        },
+        {
+          "image": "images/train/885645_se.png",
+          "mask": "masks_mmseg/train/885645_se.png"
+        },
+        {
+          "image": "images/train/890655_sw.png",
+          "mask": "masks_mmseg/train/890655_sw.png"
+        },
+        {
+          "image": "images/train/965740_nw.png",
+          "mask": "masks_mmseg/train/965740_nw.png"
+        },
+        {
+          "image": "images/train/965765_nw.png",
+          "mask": "masks_mmseg/train/965765_nw.png"
+        },
+        {
+          "image": "images/train/975745_sw.png",
+          "mask": "masks_mmseg/train/975745_sw.png"
+        },
+        {
+          "image": "images/train/980760_sw.png",
+          "mask": "masks_mmseg/train/980760_sw.png"
+        }
+      ],
+      "unlabeled": [
+        {
+          "image": "images/train/000800_ne.png"
+        },
+        {
+          "image": "images/train/005680_sw.png"
+        },
+        {
+          "image": "images/train/005815_ne.png"
+        },
+        {
+          "image": "images/train/005865_sw.png"
+        },
+        {
+          "image": "images/train/015750_sw.png"
+        },
+        {
+          "image": "images/train/015840_se.png"
+        },
+        {
+          "image": "images/train/035830_sw.png"
+        },
+        {
+          "image": "images/train/035860_ne.png"
+        },
+        {
+          "image": "images/train/035895_ne.png"
+        },
+        {
+          "image": "images/train/035895_se.png"
+        },
+        {
+          "image": "images/train/040835_se.png"
+        },
+        {
+          "image": "images/train/040850_nw.png"
+        },
+        {
+          "image": "images/train/050885_ne.png"
+        },
+        {
+          "image": "images/train/070720_se.png"
+        },
+        {
+          "image": "images/train/070870_nw.png"
+        },
+        {
+          "image": "images/train/075860_sw.png"
+        },
+        {
+          "image": "images/train/075880_se.png"
+        },
+        {
+          "image": "images/train/080680_sw.png"
+        },
+        {
+          "image": "images/train/080730_se.png"
+        },
+        {
+          "image": "images/train/145695_sw.png"
+        },
+        {
+          "image": "images/train/150830_sw.png"
+        },
+        {
+          "image": "images/train/185895_se.png"
+        },
+        {
+          "image": "images/train/205770_ne.png"
+        },
+        {
+          "image": "images/train/225780_se.png"
+        },
+        {
+          "image": "images/train/245715_se.png"
+        },
+        {
+          "image": "images/train/760585_sw.png"
+        },
+        {
+          "image": "images/train/825680_nw.png"
+        },
+        {
+          "image": "images/train/830745_se.png"
+        },
+        {
+          "image": "images/train/855610_ne.png"
+        },
+        {
+          "image": "images/train/860620_sw.png"
+        },
+        {
+          "image": "images/train/860635_nw.png"
+        },
+        {
+          "image": "images/train/860930_nw.png"
+        },
+        {
+          "image": "images/train/870630_ne.png"
+        },
+        {
+          "image": "images/train/875635_ne.png"
+        },
+        {
+          "image": "images/train/875790_ne.png"
+        },
+        {
+          "image": "images/train/885630_sw.png"
+        },
+        {
+          "image": "images/train/885640_sw.png"
+        },
+        {
+          "image": "images/train/900665_sw.png"
+        },
+        {
+          "image": "images/train/905670_sw.png"
+        },
+        {
+          "image": "images/train/910795_ne.png"
+        },
+        {
+          "image": "images/train/935665_ne.png"
+        },
+        {
+          "image": "images/train/940785_sw.png"
+        },
+        {
+          "image": "images/train/960660_se.png"
+        },
+        {
+          "image": "images/train/960815_sw.png"
+        },
+        {
+          "image": "images/train/960845_se.png"
+        },
+        {
+          "image": "images/train/960865_ne.png"
+        }
+      ]
+    }
+  },
+  "rule": "random.Random(seed).shuffle(sorted train chips); first max(1, round(n * l_ratio)) are labeled"
+}

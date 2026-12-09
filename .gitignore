@@ -1,17 +1,57 @@
-# Data is downloaded, not versioned (see README: Getting Started).
-# Only code, configs, split files and result summaries belong in git.
-data/
+# Bulky local datasets stay out of git. Markdown notes and the small
+# reproducibility manifests under data/processed are kept.
+data/**
+!data/**/
+!data/**/*.md
+!data/processed/**/split.csv
+!data/processed/**/stats.json
+!data/processed/**/semi_splits.json
+
 *.tif
 *.tiff
+*.jp2
 *.zip
+*.tar
 *.tar.gz
+*.7z
+*.rar
 *.part
-__pycache__/
 *.pth
+*.pt
+*.ckpt
+*.npy
+*.npz
+*.h5
+*.hdf5
+__pycache__/
 checkpoints/
 wandb/
 .DS_Store
 
-# ...but keep the small, reproducibility-critical artifacts:
-!data/processed/*/split.csv
-!data/processed/*/stats.json
+# Files currently larger than 100 MiB. Git matches paths, not file size,
+# so these entries name the files that exceed the limit.
+data/archives/processed_CA-001.tar
+data/archives/processed_CT_NY-002.tar
+data/CT/ct_images_and_labels.zip
+
+# API keys and other credentials. Notebooks prompt for keys; they must not be saved here.
+.env
+.env.*
+!.env.example
+secrets/
+secrets.json
+secrets.yaml
+secrets.yml
+credentials.json
+credentials.yaml
+credentials.yml
+**/*api_key*
+**/*api-key*
+**/*apikey*
+**/*credentials*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_rsa.pub

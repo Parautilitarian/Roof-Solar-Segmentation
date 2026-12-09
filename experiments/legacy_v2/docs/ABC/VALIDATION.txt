@@ -1,0 +1,11 @@
+SGD 更新版验证记录（2026-12-03）
+通过：所有 Python 文件及 Notebook 代码单元的语法检查。
+通过：训练循环只调用一次 optimizer_step；无 AdamW 实例化、无逐层梯度 CPU 诊断。
+通过：7 项既有 CPU 数据/划分/标签/增强/整图评估/可视化测试。
+通过：使用小型 CPU 卷积替身模型执行实际训练入口，完成20步 smoke、checkpoint保存、已完成运行恢复。
+通过：CPU 替身模型中断恢复与连续训练参数逐项一致，合成 NC 评估流程通过。
+通过：缺少 optimizer_config 的旧 checkpoint 在加载优化器状态之前被拒绝。
+上述替身测试仅验证训练控制流程，不验证原生 MMSegmentation 模型。
+本次未运行原生 MMSegmentation 前向反向、真实数据训练或 TPU 测试。
+用户此前报告 SGD 在目标 TPU 的测试中未复现 NaN，不等于本包正式训练已经完成。
+运行环境：本地 torch-clean Python，CPU 测试；原生 MMSegmentation/TPU 请在目标机器复验。

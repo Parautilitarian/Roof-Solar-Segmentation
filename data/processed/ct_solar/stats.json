@@ -1,0 +1,93 @@
+{
+  "dataset": "Connecticut Solar PV Semantic Segmentation Dataset",
+  "doi": "10.6084/m9.figshare.18982199.v5",
+  "article_id": 18982199,
+  "version": 5,
+  "raw_files": {
+    "ct_images_and_labels.zip": {
+      "md5": "ab6f5f56c92a3306bc7f9849d52c4ff6",
+      "sha256": "fa610890e0c9f405a4ddf999c3dd04c3bf95b05fc03ab3bb3c767c02ec5d006d",
+      "bytes": 121538227
+    },
+    "tile_assignments.csv": {
+      "md5": "39b512f119609a4005db417fda83567b",
+      "sha256": "48c24a22a84e1cd20f9bf29e3eab9286466851b0857c602c8462de8fb6d6c4d7",
+      "bytes": 1818
+    },
+    "ct_labeled_tile_boundaries_gcs.geojson": {
+      "md5": "3c93838c4c2f9486527520c85181f095",
+      "sha256": "b7a21a7a3b7cd62445ec8a1a52fb81096a9bf6cb1cfba69df54432caa6e3b976",
+      "bytes": 171996
+    }
+  },
+  "processed_at": "2026-12-06T22:43:58.545485+00:00",
+  "class_names": [
+    "background",
+    "solar_pv"
+  ],
+  "mask_encoding": {
+    "masks": "0 background, 255 solar_pv",
+    "masks_mmseg": "0 background, 1 solar_pv"
+  },
+  "splits": {
+    "train": 57,
+    "val": 30
+  },
+  "test_split": "none; the publisher releases train and valid tiles only",
+  "density_split_val": {
+    "high": 8,
+    "med": 14,
+    "low": 8
+  },
+  "tile_shape": [
+    2541,
+    2541
+  ],
+  "tiles_without_solar": {
+    "train": 9,
+    "val": 0
+  },
+  "solar_pixel_fraction": {
+    "train": 0.001764,
+    "val": 0.005271
+  },
+  "rgb_channel_stats_0_255": {
+    "train": {
+      "mean": [
+        127.195,
+        115.462,
+        96.957
+      ],
+      "std": [
+        37.022,
+        33.54,
+        32.737
+      ]
+    },
+    "val": {
+      "mean": [
+        125.998,
+        115.927,
+        97.131
+      ],
+      "std": [
+        41.939,
+        37.587,
+        36.046
+      ]
+    }
+  },
+  "stretch": "none; source JPGs are already 8-bit RGB",
+  "semi_split": {
+    "l_ratio": 0.2,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "labeled": 11,
+    "unlabeled": 46
+  },
+  "spatial_buffer_verified": false,
+  "note": "These masks mark solar PV panels; they are not SpaceNet building footprints and they are not North Carolina roof proxies."
+}

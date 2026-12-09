@@ -1,0 +1,24 @@
+# CPU-only dependencies for the reproducible segmentation analysis package
+# Covers: analysis_core.py, collect_results.py, compute_statistics.py,
+#         make_figures.py, build_report_assets.py (collect/statistics/plots/report-notes),
+#         and test_analysis.py (Python >= 3.10 standard-library unittest).
+#
+# Intentionally excluded:
+# - No TPU/GPU training stack (no torch, torch_xla, mmsegmentation, mmengine, or mmcv).
+# - No course APIs or external LLM/cloud SDKs.
+#
+# Note on optional frozen-checkpoint inference (evaluate_checkpoints.py / `evaluate` subcommand):
+# Checkpoint evaluation is never invoked by collection, statistics, plotting, or note generation.
+# If you explicitly run `evaluate_checkpoints.py` or `python build_report_assets.py evaluate`,
+# use a separate compatible runtime environment matching the archived training scripts:
+#   - Target TPU VM: preserve the VM's matched torch / torch_xla pair (e.g., 2.6.0)
+#   - GPU baseline example from source docs: Python 3.10, PyTorch 2.1.0 / CUDA 11.8, numpy<2
+#   - MMSegmentation stack: mmsegmentation==1.2.2, mmengine==0.10.7 (>=0.5,<1.0),
+#     and a compiled mmcv>=2.0,<2.2 (do NOT substitute mmcv-lite)
+# Keep A_reference (MMSegmentation_UNet.zip) and BC_DE_F_runtime (experiments_BC_final.zip,
+# experiments_DE_smoke.zip, experiments_F_smoke.zip) in separate --runtime_dir directories.
+# Dependency installation of this file was not separately executed during package generation.
+
+numpy>=1.24,<2.3
+Pillow>=10.0,<12.0
+matplotlib>=3.7,<3.11

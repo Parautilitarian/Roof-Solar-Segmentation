@@ -1,0 +1,9 @@
+# Keep the target machine's torch / torch_xla pair unchanged.
+# Install a compiled MMCV separately; mmcv-lite is NOT a replacement here.
+mmsegmentation==1.2.2
+mmengine==0.10.7
+ftfy>=6.1
+regex
+numpy
+Pillow
+matplotlib

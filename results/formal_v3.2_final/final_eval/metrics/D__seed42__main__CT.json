@@ -1,0 +1,70 @@
+{
+  "experiment": "D",
+  "seed": 42,
+  "rule": "main",
+  "protocol": 1,
+  "checkpoint": "/mnt/group/roof_solar/results/formal_v3.2_final/exp_D/seed_42/formal/best_model.pth",
+  "state_key": "state_dict",
+  "id": "D__seed42__main",
+  "domain": "CT",
+  "checkpoint_sha256": "851cb2450c32a1c7ba6ba8aa709b0e8bdc0a98e82c866996983cbe992e95dc58",
+  "settings": {
+    "tile": 512,
+    "stride": 256,
+    "threshold": 0.5,
+    "coverage": 0.5,
+    "size_bins": [
+      161.0,
+      305.3333333333321
+    ]
+  },
+  "data_signature": {
+    "split.csv": "a32cde05c18dce2e547b4ebb28ca2da0f67e3bc5b7592901101c141625d25ceb",
+    "pv_dataset.json": "8852c8a99714c5f336b1d70b26c225f071d6d5f2eb4bd433791d4eb2bf618c16",
+    "stats.json": "a1f93ea3782aefdd04cd96d1867731cdb23490cd1291257f35f925fdb6ef581b",
+    "metadata.jsonl": "93b162a73225d13bff72e0e60149472885874e7bb180bfe573d4d4462f908903",
+    "adaptation_images.json": "299ad54a8e992b95e5c4417de2b11d3bf697b9db2572da7076dbc27748a3468c",
+    "test_samples.json": "dc389d4fb61918aa1b470e87b50df009fd214a2cd0a99d2f3e5240718e699f1b"
+  },
+  "metrics": {
+    "pv_iou": 0.0821216457297583,
+    "pv_dice": 0.15177895397217997,
+    "pv_f1": 0.15177895397217997,
+    "pv_precision": 0.9531534795258743,
+    "pv_recall": 0.08245444796466504,
+    "miou": 0.5386306806036183,
+    "tp": 84193,
+    "fp": 4138,
+    "fn": 936892,
+    "tn": 192675207,
+    "samples": 30,
+    "array_recall": 0.05682951146560319,
+    "array_precision": 0.8490706319702602,
+    "array_recall_by_size": {
+      "small": 0.0,
+      "medium": 0.058823529411764705,
+      "large": 0.06758620689655172
+    },
+    "array_counts": {
+      "n_ref": 1003,
+      "n_ref_detected": 57,
+      "n_pred": 2690,
+      "n_pred_correct": 2284,
+      "n_ref_by_bin": [
+        142,
+        136,
+        725
+      ],
+      "detected_by_bin": [
+        0,
+        8,
+        49
+      ]
+    },
+    "per_image_pv_iou_mean_nonempty": 0.18661190843551542,
+    "empty_reference_images": 0,
+    "empty_reference_correct": 0,
+    "empty_reference_fp_pixels": 0
+  },
+  "seconds": 50.8
+}
