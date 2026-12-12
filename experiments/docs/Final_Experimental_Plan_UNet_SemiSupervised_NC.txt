@@ -1,0 +1,1 @@
+This file is a copy of the older plan. It has been superseded by Final_Experimental_Plan_UNet_SemiSupervised_CT_NY_Revised.txt in the same directory. v3.1 implements the revised plan.

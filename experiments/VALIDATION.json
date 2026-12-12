@@ -1,7 +1,7 @@
 {
   "version": "v3.1",
   "date": "2026-12-07",
-  "plan": "docs/最终实验方案_U-Net半监督与CT_NY跨域评估_修订稿.txt",
+  "plan": "docs/Final_Experimental_Plan_UNet_SemiSupervised_CT_NY_Revised.txt",
   "backup_of_previous_v3": "../experiments_A_to_F_complete_v3_backup_before_v3.1.zip",
   "executed_here": {
     "python_compile": "all package .py files",

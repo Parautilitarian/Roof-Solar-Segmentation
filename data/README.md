@@ -1,6 +1,6 @@
 # The data folder: how the solar PV segmentation data are processed and unified
 
-The bilingual experimental plan is in [`docs/plans/`](../docs/plans/).
+The English experimental plan is [`docs/plans/Final_Experimental_Plan_UNet_SemiSupervised_and_NC_CrossDomain_Evaluation.txt`](../docs/plans/Final_Experimental_Plan_UNet_SemiSupervised_and_NC_CrossDomain_Evaluation.txt). The revised plan used by the training code is [`experiments/docs/Final_Experimental_Plan_UNet_SemiSupervised_CT_NY_Revised.txt`](../experiments/docs/Final_Experimental_Plan_UNet_SemiSupervised_CT_NY_Revised.txt).
 
 This folder holds the data for binary semantic segmentation of solar photovoltaic (PV) arrays: raw inputs from three regions and the converted outputs. There are two classes only: background `0` and solar PV array `1`. The conversion notebooks live in [`notebooks/`](../notebooks/).
 

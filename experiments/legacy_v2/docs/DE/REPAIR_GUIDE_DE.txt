@@ -1,141 +1,102 @@
-实验 D/E 修复与复现执行指南（REPAIR_GUIDE_DE.txt）
+Repair and reproduction guide for experiments D and E (REPAIR_GUIDE_DE.txt)
 ================================================================================
-本指南详述实验 D（SimCLR 预训练编码器 + Vegas Mean Teacher 半监督分割）与
-实验 E（全量 SpaceNet Vegas 监督训练参考）的架构适配、数据接口修复、
-训练与 XLA 优化调度、断点恢复机制、CLI 执行命令及目标环境复验清单。
+This guide describes the architecture adaptation, data-interface repairs, training and XLA schedule, resume mechanism, CLI commands, and target-environment checklist for experiment D (SimCLR-pretrained encoder plus Vegas Mean Teacher) and experiment E (full SpaceNet Vegas supervised reference).
 
-本工程公共模块严格原样使用 experiments_BC_final.zip 解压所得 experiments_BC/common，
-未修改 common 模块，未重写 A/B/C/F，未调用任何外部 API 或课程 TPU 申请接口。
-D 与 E 均完全独立可执行，不依赖跨脚本导入或动态参数篡改。
-当前 D/E 代码已完成静态语法与逻辑对齐检查，但尚未在物理 TPU 设备上实际执行完整训练，
-本指南严谨区分“静态确认”、“建议重建”和“待运行验证”，绝不虚构指标或声称已在 TPU 上跑通。
+Shared modules are used exactly as unpacked from experiments_BC_final.zip under experiments_BC/common.
+common was not modified. A, B, C, and F were not rewritten. No external API and no course TPU request interface is called.
+D and E each run on their own. They do not import across scripts or rewrite arguments at runtime.
+Static syntax and logic checks are done. A full training run has not been executed on a physical TPU.
+This guide separates "confirmed statically," "recommended to rebuild," and "still to be run." It does not invent metrics or claim that a TPU run has passed.
 
 --------------------------------------------------------------------------------
-一、旧代码静态缺陷审查与本次修复细节
+1. Static defects in the old code and what this repair changed
 --------------------------------------------------------------------------------
-1. 实验 D (exp_D_simclr_semisup.py) 旧代码关键问题与修复：
-   (1) 预训练权重回退与容错漏洞：旧代码在找不到 simclr_weights 时仅打印 Warning
-       并静默回退到随机初始化继续训练；当严格加载失败时还试图做模糊匹配。
-       【修复】：彻底移除静默随机初始化回退与模糊加载逻辑。若未指定权重路径、文件不存在、
-       格式不匹配或缺失 encoder_state_dict，立即抛出明确异常终止运行。必须提供
-       --pretrained_encoder（兼容旧别名 --simclr_weights），并在 CPU 上严格调用
-       model.load_encoder_weights(state_dict, strict=True) 达到 100% 键覆盖率。
-   (2) 数据构造与接口不兼容：旧代码向 LabeledSegDataset 与 UnlabeledMeanTeacherDataset
-       传递了臆造的 data_root=, split_json=, split="train_labeled" 等参数，且试图直接
-       调用未提供 valid_mask 的旧版无标签数据集。
-       【修复】：全面对齐 BC_runtime 真实接口。使用 read_semi_split 读取 20% L / 80% U，
-       有标签使用 LabeledSegDataset(root_dir=..., split_file=..., split='labeled', ...)，
-       无标签使用 UnlabeledMeanTeacherDataset(image_paths=..., crop_size=...)，
-       无标签数据严格只加载图片，不访问、不打开任何 mask 文件。
-   (3) 动态掩码与 XLA 编译震荡：旧代码使用布尔索引切片 raw_unsup_loss[high_conf_mask].mean()，
-       在 TPU/XLA 上由于每步高置信度像素数动态变化，导致计算图尺寸动态改变从而频繁触发
-       极其昂贵且易超时的 XLA 编译（甚至引发控制器失联）。
-       【修复】：对齐实验 B 的纯静态张量运算 compute_unsupervised_loss。使用
-       F.cross_entropy(..., reduction="none") * valid_pseudo_mask.float()，分母采用
-       torch.clamp(num_valid, min=1.0)。若整批无有效伪标签像素，计算结果严格为 0.0 且
-       保留完整的反向传播计算图，杜绝除以零与动态图重编译。
-   (4) 伪标签掩码污染：旧代码未屏蔽边界 padding 补零区域，使 padding 易被弱增强误判为背景。
-       【修复】：Teacher 弱增强伪标签置信度筛选时，必须同时与 UnlabeledMeanTeacherDataset
-       返回的 valid_mask 进行逻辑与（valid_pseudo_mask = high_conf_mask & pad_valid_u），
-       彻底屏蔽 padding 补零区域。
-   (5) 优化器与选模：旧代码使用 AdamW，选模仅评估 Student。
-       【修复】：严格遵照 2026-12-03 SGD 规范，使用 torch.optim.SGD(lr=0.001, momentum=0.0,
-       weight_decay=1e-4, foreach=False)；Teacher 仅作为 EMA 目标，不设优化器；
-       选模严格固定以 Teacher 在 Vegas val 上的 building IoU 为依据；best checkpoint 规范
-       存储 state_dict（实际选中的 Teacher 权重）、student_state_dict、teacher_state_dict、
-       selected_model="teacher" 及完整 SGD/RNG 配置。
+1. Experiment D (exp_D_simclr_semisup.py):
+   (1) Silent fallback when pretrained weights are missing. The old code printed a warning if simclr_weights was missing and continued from a random initialization. A failed strict load then tried a fuzzy match.
+       Fix: the silent random fallback and the fuzzy load are removed. A missing path, a missing file, a bad format, or a missing encoder_state_dict raises and stops the run. --pretrained_encoder is required (the old alias --simclr_weights is still accepted). On CPU, model.load_encoder_weights(state_dict, strict=True) must cover 100% of the keys.
+   (2) Dataset construction did not match the interface. The old code passed invented arguments such as data_root=, split_json=, and split="train_labeled" to LabeledSegDataset and UnlabeledMeanTeacherDataset, and it called an older unlabeled dataset that did not provide valid_mask.
+       Fix: align with the real BC_runtime interface. read_semi_split reads the 20% L / 80% U split. Labeled data use LabeledSegDataset(root_dir=..., split_file=..., split='labeled', ...). Unlabeled data use UnlabeledMeanTeacherDataset(image_paths=..., crop_size=...). Unlabeled data load images only and never open a mask.
+   (3) Dynamic masks made XLA recompile. The old code used boolean indexing, raw_unsup_loss[high_conf_mask].mean(). On TPU/XLA the number of high-confidence pixels changes every step, the graph shape changes, and XLA recompiles often and can time out or lose the controller.
+       Fix: use the same static compute_unsupervised_loss as experiment B. F.cross_entropy(..., reduction="none") is multiplied by valid_pseudo_mask.float(). The denominator is torch.clamp(num_valid, min=1.0). If a batch has no valid pseudo-label, the result is exactly 0.0 and the backward graph is kept. There is no division by zero and no dynamic recompile.
+   (4) Pseudo-labels were contaminated by padding. Zero-padded borders were easy for the weak view to call background.
+       Fix: confidence filtering on the Teacher's weak view is AND-ed with valid_mask from UnlabeledMeanTeacherDataset (valid_pseudo_mask = high_conf_mask & pad_valid_u). Padded pixels are excluded.
+   (5) Optimizer and selection. The old code used AdamW and evaluated only the Student.
+       Fix: follow the 2026-12-03 SGD rule, torch.optim.SGD(lr=0.001, momentum=0.0, weight_decay=1e-4, foreach=False). The Teacher is only an EMA target and has no optimizer. Selection uses the Teacher's building IoU on Vegas val. The best checkpoint stores state_dict (the selected Teacher), student_state_dict, teacher_state_dict, selected_model="teacher", and the full SGD and RNG config.
 
-2. 实验 E (exp_E_full_supervised.py) 旧代码关键问题与修复：
-   (1) 数据集划分与参数错误：旧代码错误传递 split_json=、使用不存在的参数名，
-       且误用了可能依赖 semi_splits 的逻辑。
-       【修复】：按实验方案规范，实验 E 是全标签参考组，模型使用随机初始化（与 A 一致），
-       训练集使用 LabeledSegDataset(root_dir=root, split_file=None, split='train', ...)，
-       严格加载全部原地理 train 图像及真标签 masks_mmseg/train（包含 B/C/D 中被视为 U 的图像）。
-       计算并记录所有训练图像与标签的 Manifest SHA256，确保数据完整性与可复现性。
-   (2) 评估异常掩盖：旧代码在 NC 评估发生异常时仅仅捕获打印，未明确失败；指标字典使用
-       metrics.get('building_iou', 0.0) 掩盖缺失键。
-       【修复】：彻底移除隐式容错，验证评估输出格式与键完整性；若发生异常显式报错；
-       对齐 Protocol 1 跨域测试，验证 NC Charlotte test 图片与 masks_mmseg/test 是否匹配。
-       若存在真标签且完整，输出标准 building IoU/F1 等指标；若全无真标签，仅进行可视化并记录
-       nc_charlotte_protocol1_metrics=None；若部分缺失或有原始 masks 却未转 masks_mmseg 则报错。
-   (3) 优化器统一与 XLA 优化：移除旧代码 AdamW，统一采用标准 SGD 与 polynomial 衰减；
-       支持 --xla_graph_mode staged|combined 分段提交图，避免显存溢出与图爆炸。
+2. Experiment E (exp_E_full_supervised.py):
+   (1) Wrong split arguments. The old code passed split_json= and argument names that do not exist, and it could depend on semi_splits.
+       Fix: E is the full-label reference. The model is initialized at random, as in A. Training uses LabeledSegDataset(root_dir=root, split_file=None, split='train', ...) and loads every original geographic train image and its masks_mmseg/train label, including images that B, C, and D treat as U. SHA-256 manifests of every training image and label are computed and recorded.
+   (2) Evaluation errors were swallowed. An NC evaluation exception was only printed. metrics.get('building_iou', 0.0) hid a missing key.
+       Fix: implicit fallbacks are removed. The evaluation output format and keys are checked. An exception is raised. Protocol 1 checks that NC Charlotte test images match masks_mmseg/test. If reference labels exist and are complete, standard building IoU and F1 are written. If there are no reference labels, only visualizations are written and nc_charlotte_protocol1_metrics=None. A partial set, or raw masks that were not converted to masks_mmseg, is an error.
+   (3) Optimizer and XLA. AdamW is removed. SGD and polynomial decay are used. --xla_graph_mode staged|combined submits the graph in pieces so memory and graph size stay bounded.
 
 --------------------------------------------------------------------------------
-二、依赖环境与工程目录组织
+2. Dependencies and directory layout
 --------------------------------------------------------------------------------
-1. 目标服务器与软件版本要求：
+1. Target versions:
    - Python: 3.10+
-   - PyTorch: 2.6.0 (与目标 TPU 镜像匹配)
-   - torch_xla: 2.6.0 (单进程，PJRT TPU 后端)
+   - PyTorch: 2.6.0 (match the target TPU image)
+   - torch_xla: 2.6.0 (single process, PJRT TPU backend)
    - mmsegmentation: 1.2.2
-   - mmengine: >=0.5.0, <1.0.0 (推荐 0.10.7)
-   - mmcv: 必须为编译安装版本 (>=2.0.0, <2.2.0)，禁止使用 mmcv-lite
+   - mmengine: >=0.5.0, <1.0.0 (0.10.7 recommended)
+   - mmcv: a compiled install (>=2.0.0, <2.2.0). Do not use mmcv-lite.
 
-2. 工程根目录部署结构：
-   工程根目录（例如 /mnt/group/roof_solar/ 或目标工作目录）必须具备如下结构：
+2. Layout at the project root (for example /mnt/group/roof_solar/ or the working directory):
    ├── common/
    │   ├── __init__.py
-   │   ├── datasets_and_eval.py    # 必须原样复用 BC_runtime 版本（含 valid_mask）
-   │   ├── unet_model.py            # 原生 MMSeg UNet + FCNHead + 0.4 aux head
-   │   └── xla_compat.py            # 单进程 XLA 辅助工具与断点保存
+   │   ├── datasets_and_eval.py    # the BC_runtime copy, including valid_mask
+   │   ├── unet_model.py            # native MMSeg UNet + FCNHead + 0.4 auxiliary head
+   │   └── xla_compat.py            # single-process XLA helpers and checkpoint save
    ├── exp_A_supervised_fewshot.py
    ├── exp_B_vegas_semisup.py
    ├── exp_B_continued_control.py
    ├── exp_C_simclr_pretrain_and_fewshot.py
-   ├── exp_D_simclr_semisup.py      # [本次交付]
-   ├── exp_E_full_supervised.py     # [本次交付]
+   ├── exp_D_simclr_semisup.py      # this delivery
+   ├── exp_E_full_supervised.py     # this delivery
    ├── check_environment.py
    └── data/
        └── processed/
            ├── spacenet_vegas/
            │   ├── images/{train,val,test}/*.png
-           │   ├── masks_mmseg/{train,val,test}/*.png   # 必须为 0/1 二值 PNG
-           │   ├── semi_splits.json                     # 20% L / 80% U 清单
+           │   ├── masks_mmseg/{train,val,test}/*.png   # binary PNG, values 0 and 1
+           │   ├── semi_splits.json                     # 20% L / 80% U
            │   └── split.csv
            └── nc/
-               ├── images/{train,val,test}/*.png        # test 对应 Charlotte
-               ├── masks_mmseg/{val,test}/*.png         # 可选参考标签
+               ├── images/{train,val,test}/*.png        # test is Charlotte
+               ├── masks_mmseg/{val,test}/*.png         # optional reference labels
                └── split.csv
 
 --------------------------------------------------------------------------------
-三、实验 C 产出规范与 C/D 配对 Checkpoint 校验方法
+3. Experiment C export and the C/D checkpoint check
 --------------------------------------------------------------------------------
-1. 实验 C 的标准导出格式：
-   由 exp_C_simclr_pretrain_and_fewshot.py --stage pretrain_only (或 both) 生成，
-   标准保存路径为：<work_dir>/seed_<seed>/<mode>/pretrain/simclr_encoder.pth。
-   Checkpoint 内部为字典格式，必须包含：
-   - 'encoder_state_dict': UNet 编码器各阶段卷积与归一化参数字典（键名无前缀或由 load_encoder_weights 严格对齐）；
-   - 'config': 预训练配置字典，包含 stage='pretrain'、architecture='mmseg_1.2.2_unet_encoder_simclr'、
-     base_channels=64、seed、split_sha256、train_images_count 等；
-   - 'simclr_iters': 预训练迭代次数（正式为 2000，smoke 为 20）；
-   - 'seed': 预训练使用的随机种子。
+1. Standard C export:
+   Produced by exp_C_simclr_pretrain_and_fewshot.py --stage pretrain_only (or both).
+   Path: <work_dir>/seed_<seed>/<mode>/pretrain/simclr_encoder.pth.
+   The checkpoint is a dict and must contain:
+   - 'encoder_state_dict': convolution and normalization parameters of each UNet encoder stage (no prefix, or aligned strictly by load_encoder_weights);
+   - 'config': pretraining config, including stage='pretrain', architecture='mmseg_1.2.2_unet_encoder_simclr', base_channels=64, seed, split_sha256, and train_images_count;
+   - 'simclr_iters': pretraining steps (2000 formal, 20 smoke);
+   - 'seed': the pretraining seed.
 
-2. 实验 D 对实验 C 编码器权重的校验链条：
-   (1) 文件存在性与 SHA256 记录：exp_D 读取文件字节流并计算 SHA256，记录于 run_config.json
-       和 checkpoint 的 encoder_checkpoint_sha256 字段。
-   (2) 数据划分一致性：核对 pretrain 导出的 config['split_sha256'] 与 D 当前 semi_splits.json
-       的 SHA256 哈希值，若不同则立即报错，防止在不同数据切分间错位加载。
-   (3) 模型超参数一致性：核对 config['base_channels'] 与 D 的 --base_channels 是否一致。
-   (4) 严格参数加载校验：调用 student.load_encoder_weights(enc_state)，通过 PyTorch 内部
-       strict=True 机制校验 100% 键覆盖率与形状对齐，杜绝缺失键、冗余键或键名不匹配。
-   (5) 模型克隆隔离：在 CPU 上完成 Student 的编码器权重加载后，立即调用
-       teacher = copy.deepcopy(student)，最后将两者分别传至目标 device，确保两者拥有完全独立的
-       内存/显存存储与 buffers。
+2. How D checks C's encoder:
+   (1) The file exists and its SHA-256 is stored in run_config.json and in encoder_checkpoint_sha256 on the checkpoint.
+   (2) The split matches: config['split_sha256'] from pretraining must equal the SHA-256 of D's current semi_splits.json. A mismatch stops the run, so weights are not loaded across different splits.
+   (3) config['base_channels'] must equal D's --base_channels.
+   (4) student.load_encoder_weights(enc_state) uses strict=True, so every key and shape must match. Missing keys, extra keys, and renamed keys are rejected.
+   (5) After the Student encoder is loaded on CPU, teacher = copy.deepcopy(student). Both are then moved to the device, so parameters and buffers do not share storage.
 
 --------------------------------------------------------------------------------
-四、实验复现与验证 CLI 执行命令
+4. CLI
 --------------------------------------------------------------------------------
-提示：以下命令默认环境变量设置：
 export PYTHONPATH=.
 WORK_DIR_BASE=/mnt/group/roof_solar/work_dirs
 VEGAS_ROOT=data/processed/spacenet_vegas
 NC_ROOT=data/processed/nc
 SPLIT_JSON=data/processed/spacenet_vegas/semi_splits.json
 
-【步骤 1：先决条件——实验 C 导出编码器权重】
-若已有前序运行产出的 simclr_encoder.pth，可直接复用；若需从头获取，先以 pretrain_only 执行：
-# 诊断冒烟（20 步）：
+Step 1. Experiment C must export an encoder first.
+Reuse an existing simclr_encoder.pth, or run pretrain_only:
+# Diagnostic smoke (20 steps):
 python exp_C_simclr_pretrain_and_fewshot.py \
     --vegas_root $VEGAS_ROOT \
     --split_json $SPLIT_JSON \
@@ -146,7 +107,7 @@ python exp_C_simclr_pretrain_and_fewshot.py \
     --stage pretrain_only \
     --smoke_test
 
-# 正式预训练（2000 步，seed 42）：
+# Formal pretraining (2000 steps, seed 42):
 python exp_C_simclr_pretrain_and_fewshot.py \
     --vegas_root $VEGAS_ROOT \
     --split_json $SPLIT_JSON \
@@ -157,8 +118,8 @@ python exp_C_simclr_pretrain_and_fewshot.py \
     --simclr_iters 2000 \
     --stage pretrain_only
 
-【步骤 2：实验 D（SimCLR + Vegas Mean Teacher）执行命令】
-(1) 20 步快速冒烟测试（Smoke Test，第 10、20 步验证，不访问 NC）：
+Step 2. Experiment D.
+(1) 20-step smoke test (validate at steps 10 and 20; NC is not read):
 python exp_D_simclr_semisup.py \
     --vegas_root $VEGAS_ROOT \
     --split_json $SPLIT_JSON \
@@ -170,7 +131,7 @@ python exp_D_simclr_semisup.py \
     --xla_graph_mode staged \
     --smoke_test
 
-(2) 4–8 张小样本过拟合检查（Overfit Test，200 步，无随机增强）：
+(2) Overfit check on 4–8 images (200 steps, no random augmentation):
 python exp_D_simclr_semisup.py \
     --vegas_root $VEGAS_ROOT \
     --split_json $SPLIT_JSON \
@@ -182,7 +143,7 @@ python exp_D_simclr_semisup.py \
     --xla_graph_mode staged \
     --overfit_test
 
-(3) 正式实验训练（Formal Run，4000 步，200 步验证，包含 NC Charlotte Protocol 1 评估）：
+(3) Formal run (4000 steps, validate every 200, including NC Charlotte protocol 1):
 python exp_D_simclr_semisup.py \
     --vegas_root $VEGAS_ROOT \
     --nc_root $NC_ROOT \
@@ -202,7 +163,7 @@ python exp_D_simclr_semisup.py \
     --ema_decay 0.99 \
     --xla_graph_mode staged
 
-(4) 同一运行中断恢复（Resume）：
+(4) Resume the same run:
 python exp_D_simclr_semisup.py \
     --vegas_root $VEGAS_ROOT \
     --nc_root $NC_ROOT \
@@ -214,8 +175,8 @@ python exp_D_simclr_semisup.py \
     --batch_size 4 \
     --resume $WORK_DIR_BASE/exp_D/seed_42/formal/latest_model.pth
 
-【步骤 3：实验 E（全量真标签监督参考）执行命令】
-(1) 20 步快速冒烟测试（Smoke Test，第 10、20 步验证，不访问 NC）：
+Step 3. Experiment E.
+(1) 20-step smoke test (validate at steps 10 and 20; NC is not read):
 python exp_E_full_supervised.py \
     --vegas_root $VEGAS_ROOT \
     --work_dir $WORK_DIR_BASE/exp_E \
@@ -225,7 +186,7 @@ python exp_E_full_supervised.py \
     --xla_graph_mode staged \
     --smoke_test
 
-(2) 4 张样本过拟合检查（Overfit Test，200 步，无随机增强）：
+(2) Overfit check on 4 images (200 steps, no random augmentation):
 python exp_E_full_supervised.py \
     --vegas_root $VEGAS_ROOT \
     --work_dir $WORK_DIR_BASE/exp_E \
@@ -235,7 +196,7 @@ python exp_E_full_supervised.py \
     --xla_graph_mode staged \
     --overfit_test
 
-(3) 正式实验训练（Formal Run，4000 步，200 步验证，包含 NC Charlotte Protocol 1 评估）：
+(3) Formal run (4000 steps, validate every 200, including NC Charlotte protocol 1):
 python exp_E_full_supervised.py \
     --vegas_root $VEGAS_ROOT \
     --nc_root $NC_ROOT \
@@ -249,7 +210,7 @@ python exp_E_full_supervised.py \
     --lr 0.001 \
     --xla_graph_mode staged
 
-(4) 同一运行中断恢复（Resume）：
+(4) Resume the same run:
 python exp_E_full_supervised.py \
     --vegas_root $VEGAS_ROOT \
     --nc_root $NC_ROOT \
@@ -259,14 +220,14 @@ python exp_E_full_supervised.py \
     --batch_size 4 \
     --resume $WORK_DIR_BASE/exp_E/seed_42/formal/latest_model.pth
 
-【步骤 4：多种子批量运行与统计汇总脚本】
-在验证 seed 42 流程完全无误后，依次运行 seed 43 和 seed 44。使用下方自动化脚本完成训练并计算指标均值与标准差：
+Step 4. Several seeds and a summary.
+After seed 42 is clean, run seeds 43 and 44. The script below trains and prints means and standard deviations:
 
 ```bash
-# 执行多随机种子训练（以实验 D 为例）
+# Several seeds, experiment D as the example
 for SEED in 42 43 44; do
     echo "=== Running Experiment D for Seed ${SEED} ==="
-    # 假定对应 seed 的 SimCLR 编码器已就绪
+    # The SimCLR encoder for this seed is assumed to exist
     python exp_D_simclr_semisup.py \
         --vegas_root $VEGAS_ROOT \
         --nc_root $NC_ROOT \
@@ -281,7 +242,6 @@ for SEED in 42 43 44; do
         --xla_graph_mode staged
 done
 
-# 指标汇总与方差计算脚本
 python - << 'EOF'
 import json
 from pathlib import Path
@@ -299,7 +259,7 @@ def summarize_experiment(exp_name, base_dir, seeds=[42, 43, 44]):
         nc_metrics = data.get("nc_charlotte_protocol1_metrics")
         if nc_metrics and "building_iou" in nc_metrics:
             test_ious.append(nc_metrics["building_iou"])
-    
+
     print(f"\n=================== Summary for {exp_name} ===================")
     if val_ious:
         print(f"Vegas Val Building IoU: {np.mean(val_ious):.4f} +/- {np.std(val_ious):.4f} (Raw: {val_ious})")
@@ -312,54 +272,49 @@ EOF
 ```
 
 --------------------------------------------------------------------------------
-五、目标运行环境验收清单（Checklist）
+5. Checklist on the target TPU
 --------------------------------------------------------------------------------
-在目标 TPU 节点上开展测试前，请依次逐项比对并打勾确认：
-
-[ ] 1. 静态语法与模块导入检查：
+[ ] 1. Syntax and imports:
     python -m py_compile exp_D_simclr_semisup.py
     python -m py_compile exp_E_full_supervised.py
-    确认无 SyntaxError，且能正确加载 common.unet_model.UNetWithFCNHead 与
-    common.datasets_and_eval.UnlabeledMeanTeacherDataset。
+    There must be no SyntaxError, and common.unet_model.UNetWithFCNHead and common.datasets_and_eval.UnlabeledMeanTeacherDataset must import.
 
-[ ] 2. 真实 TPU 后端握手：
+[ ] 2. Real TPU handshake:
     python check_environment.py --device tpu
-    确认返回 backend=TPU 且 world_size=1，不是通过 CPU/CUDA 模拟降级。
+    The result must be backend=TPU and world_size=1, not a CPU or CUDA fallback.
 
-[ ] 3. 实验 D 严格权重绑定测试：
-    故意将 --pretrained_encoder 设为不存在的路径，确认脚本立即抛出 FileNotFoundError；
-    故意传入缺失 encoder_state_dict 的 dummy checkpoint，确认脚本立即抛出 ValueError；
-    确认正式加载时打印 "Strictly loaded ... keys into Student UNet"，无 strict=False 警告。
+[ ] 3. Experiment D rejects bad weights:
+    Point --pretrained_encoder at a missing path and confirm FileNotFoundError.
+    Pass a dummy checkpoint without encoder_state_dict and confirm ValueError.
+    A real load must print "Strictly loaded ... keys into Student UNet" and must not warn about strict=False.
 
-[ ] 4. 实验 D 无标签分支隔离检查：
-    检查 UnlabeledMeanTeacherDataset，确认其仅读取 images 目录，不加载、不打开任何 mask 文件；
-    确认 valid_pseudo_mask = high_conf_mask & pad_valid_u 成功屏蔽 padding 补零区域。
+[ ] 4. Experiment D unlabeled isolation:
+    UnlabeledMeanTeacherDataset reads only the images directory and does not open a mask.
+    valid_pseudo_mask = high_conf_mask & pad_valid_u excludes padded pixels.
 
-[ ] 5. 实验 E 全标签数据覆盖核验：
-    确认训练集加载 LabeledSegDataset(..., split='train', ...)，包含全部 Vegas 训练图像；
-    确认 run_config.json 中记录的 train_images_count 与真实磁盘 images/train 下 PNG 总数一致。
+[ ] 5. Experiment E covers every training label:
+    Training uses LabeledSegDataset(..., split='train', ...) and includes every Vegas training image.
+    train_images_count in run_config.json equals the number of PNGs in images/train.
 
-[ ] 6. 统一 SGD 与学习率调度检查：
-    确认未实例化任何 AdamW；
-    确认 run_config.json 中记录的 optimizer_config.name 为 "SGD"，momentum=0.0，weight_decay=1e-4；
-    确认每步单次调用 optimizer_step(barrier=False)。
+[ ] 6. SGD and the learning-rate schedule:
+    AdamW is not constructed.
+    optimizer_config.name in run_config.json is "SGD", momentum=0.0, weight_decay=1e-4.
+    optimizer_step(barrier=False) is called once per step.
 
-[ ] 7. XLA 图编译与损失合并取回（避免重复实验 B 问题）：
-    确认训练中各损失与伪标签统计合并为固定形状张量后由一次 stats.cpu().tolist() 同步；
-    确认无监督损失在全无效伪标签时安全回传 0.0，不造成梯度断裂或 NaN；
-    确认未在训练步内按层打印梯度或调用大批量参数 CPU 拷贝。
+[ ] 7. XLA graph and a single host sync (the failure mode from experiment B):
+    Losses and pseudo-label statistics are stacked into one fixed-shape tensor and synced with one stats.cpu().tolist().
+    When every pseudo-label is invalid, the unsupervised loss returns 0.0. Gradients stay connected and are not NaN.
+    The training step does not print per-layer gradients or copy large parameter blocks to the CPU.
 
-[ ] 8. 选模一致性与 Checkpoint 格式：
-    确认实验 D 选模固定以 Teacher 的 Vegas val building IoU 为依据；
-    确认 Checkpoint 内规范存储了 state_dict、student_state_dict、teacher_state_dict、
-    selected_model="teacher" 及优化器与 RNG 状态；
-    确认最终 NC 评估严格加载选中的 Teacher 权重。
+[ ] 8. Selection and checkpoint format:
+    D selects on the Teacher's Vegas val building IoU.
+    The checkpoint stores state_dict, student_state_dict, teacher_state_dict, selected_model="teacher", and optimizer and RNG state.
+    The final NC evaluation loads the selected Teacher weights.
 
-[ ] 9. 中断与恢复（Resume）一致性：
-    在 smoke 模式下中途使用 Ctrl+C 中断，再次使用 --resume latest_model.pth 启动，
-    核对数据迭代器消费步数与模型参数连续性，验证配置防篡改检查（配置不一致时报错）。
+[ ] 9. Resume:
+    Interrupt a smoke run with Ctrl+C, start again with --resume latest_model.pth, and check that the data iterator and the parameters continue. A changed config must be rejected.
 
-[ ] 10. NC Charlotte Protocol 1 评估验收：
-    若 NC Charlotte 真标签完整，评估报告 building IoU/Dice/Precision/Recall；
-    若参考标签全缺失，仅生成可视化图像并记录 metrics=null；
-    若存在部分缺失或 raw mask 未转 mmseg，立即抛错终止，严禁假装无标签或静默评估子集。
+[ ] 10. NC Charlotte protocol 1:
+    If Charlotte reference labels are complete, report building IoU, Dice, precision, and recall.
+    If every reference label is missing, write visualizations only and record metrics=null.
+    A partial set, or raw masks that were not converted to mmseg, must raise. Do not pretend the set is unlabeled and do not silently score a subset.

@@ -1,0 +1,673 @@
+===== G_B_CT_k10_42 started 2026-12-10 15:04:37
+torch=2.6.0+cu124, torch_xla=2.6.0, backend=TPU
+Device: xla:0; single-process; hardware model is not inferred
+/home/yachen_he/venvs/roof-solar/lib/python3.10/site-packages/mmseg/models/decode_heads/decode_head.py:120: UserWarning: For binary segmentation, we suggest using`out_channels = 1` to define the outputchannels of segmentor, and use `threshold`to convert `seg_logits` into a predictionapplying a threshold
+  warnings.warn('For binary segmentation, we suggest using'
+/home/yachen_he/venvs/roof-solar/lib/python3.10/site-packages/mmseg/models/builder.py:36: UserWarning: ``build_loss`` would be deprecated soon, please use ``mmseg.registry.MODELS.build()`` 
+  warnings.warn('``build_loss`` would be deprecated soon, please use '
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.0.0.convs.0.conv.weight - torch.Size([64, 3, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.0.0.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.0.0.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.0.0.convs.1.conv.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.0.0.convs.1.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.0.0.convs.1.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.1.1.convs.0.conv.weight - torch.Size([128, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.1.1.convs.0.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.1.1.convs.0.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.1.1.convs.1.conv.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.1.1.convs.1.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.1.1.convs.1.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.2.1.convs.0.conv.weight - torch.Size([256, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.2.1.convs.0.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.2.1.convs.0.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.2.1.convs.1.conv.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.2.1.convs.1.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.2.1.convs.1.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.3.1.convs.0.conv.weight - torch.Size([512, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.3.1.convs.0.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.3.1.convs.0.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.3.1.convs.1.conv.weight - torch.Size([512, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.3.1.convs.1.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.3.1.convs.1.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.4.1.convs.0.conv.weight - torch.Size([1024, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.4.1.convs.0.gn.weight - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.4.1.convs.0.gn.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.4.1.convs.1.conv.weight - torch.Size([1024, 1024, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.4.1.convs.1.gn.weight - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.encoder.4.1.convs.1.gn.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.0.conv.weight - torch.Size([64, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.1.conv.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.1.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.1.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.0.upsample.interp_upsample.1.conv.weight - torch.Size([64, 128, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.0.upsample.interp_upsample.1.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.0.upsample.interp_upsample.1.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.0.conv.weight - torch.Size([128, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.0.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.0.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.1.conv.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.1.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.1.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.1.upsample.interp_upsample.1.conv.weight - torch.Size([128, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.1.upsample.interp_upsample.1.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.1.upsample.interp_upsample.1.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.0.conv.weight - torch.Size([256, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.0.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.0.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.1.conv.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.1.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.1.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.2.upsample.interp_upsample.1.conv.weight - torch.Size([256, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.2.upsample.interp_upsample.1.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.2.upsample.interp_upsample.1.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.0.conv.weight - torch.Size([512, 1024, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.0.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.0.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.1.conv.weight - torch.Size([512, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.1.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.1.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.3.upsample.interp_upsample.1.conv.weight - torch.Size([512, 1024, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.3.upsample.interp_upsample.1.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+backbone.decoder.3.upsample.interp_upsample.1.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+decode_head.conv_seg.weight - torch.Size([2, 64, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+decode_head.conv_seg.bias - torch.Size([2]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+decode_head.convs.0.conv.weight - torch.Size([64, 64, 3, 3]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+decode_head.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+decode_head.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+auxiliary_head.conv_seg.weight - torch.Size([2, 64, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+auxiliary_head.conv_seg.bias - torch.Size([2]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/10 15:05:02 - mmengine - INFO - 
+auxiliary_head.convs.0.conv.weight - torch.Size([64, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+auxiliary_head.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:05:02 - mmengine - INFO - 
+auxiliary_head.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+[G] source=B target=CT k=10 (stratified) seed=42 mode=formal start=0/1000
+iter=1/1000 loss=0.049254 lr=0.01 grad_norm=2.0226
+iter=20/1000 loss=0.114008 lr=0.00982884 grad_norm=1.0585
+iter=40/1000 loss=0.006087 lr=0.00964831 grad_norm=0.0862
+iter=60/1000 loss=0.002148 lr=0.0094674 grad_norm=0.0712
+iter=80/1000 loss=0.006220 lr=0.00928611 grad_norm=0.0767
+iter=100/1000 loss=0.030408 lr=0.00910442 grad_norm=0.4659
+iter=120/1000 loss=0.003129 lr=0.00892233 grad_norm=0.0535
+iter=140/1000 loss=0.003632 lr=0.00873983 grad_norm=0.0812
+iter=160/1000 loss=0.023419 lr=0.0085569 grad_norm=0.1712
+iter=180/1000 loss=0.013422 lr=0.00837354 grad_norm=0.0674
+iter=200/1000 loss=0.031380 lr=0.00818972 grad_norm=0.2935
+iter=220/1000 loss=0.025643 lr=0.00800545 grad_norm=0.1776
+iter=240/1000 loss=0.035620 lr=0.00782071 grad_norm=0.8646
+iter=260/1000 loss=0.028053 lr=0.00763548 grad_norm=0.3733
+iter=280/1000 loss=0.010116 lr=0.00744975 grad_norm=0.1571
+iter=300/1000 loss=0.000849 lr=0.0072635 grad_norm=0.0315
+iter=320/1000 loss=0.001314 lr=0.00707673 grad_norm=0.0638
+iter=340/1000 loss=0.022287 lr=0.0068894 grad_norm=0.3447
+iter=360/1000 loss=0.000665 lr=0.0067015 grad_norm=0.0245
+iter=380/1000 loss=0.040982 lr=0.00651302 grad_norm=0.1155
+iter=400/1000 loss=0.014698 lr=0.00632393 grad_norm=0.1060
+iter=420/1000 loss=0.001863 lr=0.00613421 grad_norm=0.0385
+iter=440/1000 loss=0.058608 lr=0.00594383 grad_norm=0.4029
+iter=460/1000 loss=0.004909 lr=0.00575278 grad_norm=0.0936
+iter=480/1000 loss=0.008977 lr=0.00556101 grad_norm=0.2655
+iter=500/1000 loss=0.009501 lr=0.00536851 grad_norm=0.1259
+iter=520/1000 loss=0.009180 lr=0.00517524 grad_norm=0.1483
+iter=540/1000 loss=0.011730 lr=0.00498116 grad_norm=0.1387
+iter=560/1000 loss=0.017147 lr=0.00478624 grad_norm=0.1542
+iter=580/1000 loss=0.004130 lr=0.00459044 grad_norm=0.0670
+iter=600/1000 loss=0.003208 lr=0.0043937 grad_norm=0.0989
+iter=620/1000 loss=0.019984 lr=0.00419597 grad_norm=0.1245
+iter=640/1000 loss=0.003257 lr=0.00399721 grad_norm=0.0500
+iter=660/1000 loss=0.017045 lr=0.00379734 grad_norm=0.1138
+iter=680/1000 loss=0.013481 lr=0.00359629 grad_norm=0.1816
+iter=700/1000 loss=0.002341 lr=0.00339398 grad_norm=0.0381
+iter=720/1000 loss=0.000638 lr=0.00319033 grad_norm=0.0160
+iter=740/1000 loss=0.006352 lr=0.00298522 grad_norm=0.2609
+iter=760/1000 loss=0.005899 lr=0.00277853 grad_norm=0.0845
+iter=780/1000 loss=0.000525 lr=0.00257012 grad_norm=0.0188
+iter=800/1000 loss=0.006496 lr=0.00235981 grad_norm=0.0827
+iter=820/1000 loss=0.005289 lr=0.00214739 grad_norm=0.0815
+iter=840/1000 loss=0.005614 lr=0.00193261 grad_norm=0.0556
+iter=860/1000 loss=0.015073 lr=0.00171513 grad_norm=0.0837
+iter=880/1000 loss=0.010770 lr=0.00149454 grad_norm=0.1355
+iter=900/1000 loss=0.036394 lr=0.00127025 grad_norm=0.1176
+iter=920/1000 loss=0.009768 lr=0.00104145 grad_norm=0.0638
+iter=940/1000 loss=0.007908 lr=0.000806858 grad_norm=0.0572
+iter=960/1000 loss=0.017009 lr=0.000564294 grad_norm=0.1498
+iter=980/1000 loss=0.018000 lr=0.000309028 grad_norm=0.1656
+iter=1000/1000 loss=0.000409 lr=1.99526e-05 grad_norm=0.0075
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.0.0.convs.0.conv.weight - torch.Size([64, 3, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.0.0.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.0.0.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.0.0.convs.1.conv.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.0.0.convs.1.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.0.0.convs.1.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.1.1.convs.0.conv.weight - torch.Size([128, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.1.1.convs.0.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.1.1.convs.0.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.1.1.convs.1.conv.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.1.1.convs.1.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.1.1.convs.1.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.2.1.convs.0.conv.weight - torch.Size([256, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.2.1.convs.0.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.2.1.convs.0.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.2.1.convs.1.conv.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.2.1.convs.1.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.2.1.convs.1.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.3.1.convs.0.conv.weight - torch.Size([512, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.3.1.convs.0.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.3.1.convs.0.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.3.1.convs.1.conv.weight - torch.Size([512, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.3.1.convs.1.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.3.1.convs.1.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.4.1.convs.0.conv.weight - torch.Size([1024, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.4.1.convs.0.gn.weight - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.4.1.convs.0.gn.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.4.1.convs.1.conv.weight - torch.Size([1024, 1024, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.4.1.convs.1.gn.weight - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.encoder.4.1.convs.1.gn.bias - torch.Size([1024]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.0.conv.weight - torch.Size([64, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.1.conv.weight - torch.Size([64, 64, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.1.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.0.conv_block.convs.1.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.0.upsample.interp_upsample.1.conv.weight - torch.Size([64, 128, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.0.upsample.interp_upsample.1.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.0.upsample.interp_upsample.1.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.0.conv.weight - torch.Size([128, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.0.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.0.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.1.conv.weight - torch.Size([128, 128, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.1.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.1.conv_block.convs.1.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.1.upsample.interp_upsample.1.conv.weight - torch.Size([128, 256, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.1.upsample.interp_upsample.1.gn.weight - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.1.upsample.interp_upsample.1.gn.bias - torch.Size([128]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.0.conv.weight - torch.Size([256, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.0.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.0.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.1.conv.weight - torch.Size([256, 256, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.1.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.2.conv_block.convs.1.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.2.upsample.interp_upsample.1.conv.weight - torch.Size([256, 512, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.2.upsample.interp_upsample.1.gn.weight - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.2.upsample.interp_upsample.1.gn.bias - torch.Size([256]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.0.conv.weight - torch.Size([512, 1024, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.0.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.0.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.1.conv.weight - torch.Size([512, 512, 3, 3]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.1.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.3.conv_block.convs.1.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.3.upsample.interp_upsample.1.conv.weight - torch.Size([512, 1024, 1, 1]): 
+KaimingInit: a=0, mode=fan_out, nonlinearity=relu, distribution =normal, bias=0 
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.3.upsample.interp_upsample.1.gn.weight - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:09 - mmengine - INFO - 
+backbone.decoder.3.upsample.interp_upsample.1.gn.bias - torch.Size([512]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:10 - mmengine - INFO - 
+decode_head.conv_seg.weight - torch.Size([2, 64, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/10 15:16:10 - mmengine - INFO - 
+decode_head.conv_seg.bias - torch.Size([2]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/10 15:16:10 - mmengine - INFO - 
+decode_head.convs.0.conv.weight - torch.Size([64, 64, 3, 3]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:10 - mmengine - INFO - 
+decode_head.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:10 - mmengine - INFO - 
+decode_head.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:10 - mmengine - INFO - 
+auxiliary_head.conv_seg.weight - torch.Size([2, 64, 1, 1]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/10 15:16:10 - mmengine - INFO - 
+auxiliary_head.conv_seg.bias - torch.Size([2]): 
+NormalInit: mean=0, std=0.01, bias=0 
+ 
+12/10 15:16:10 - mmengine - INFO - 
+auxiliary_head.convs.0.conv.weight - torch.Size([64, 128, 3, 3]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:10 - mmengine - INFO - 
+auxiliary_head.convs.0.gn.weight - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+12/10 15:16:10 - mmengine - INFO - 
+auxiliary_head.convs.0.gn.bias - torch.Size([64]): 
+The value is the same before and after calling `init_weights` of EncoderDecoder  
+ 
+[G] B CT k=10 seed=42 -> CT test: pv_iou=0.2149 dice=0.3538 array_recall=0.179 n=30 (79.6 s)
+[G] B CT k=10 seed=42 -> CA test: pv_iou=0.2381 dice=0.3846 array_recall=0.280 n=76 (463.1 s)
+[G] done: /mnt/group/roof_solar/results/formal_v3.2_final/finetune_v3.1/G_B_CT_k10/seed_42/formal
+real 1244.28
+user 2691.12
+sys 299.65

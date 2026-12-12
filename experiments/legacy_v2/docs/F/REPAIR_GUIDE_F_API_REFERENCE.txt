@@ -1,225 +1,112 @@
-实验 F（NC 无监督域适应）修复与复现执行指南（REPAIR_GUIDE_F.txt）
+Repair and reproduction guide for experiment F (NC unsupervised domain adaptation) (REPAIR_GUIDE_F.txt)
 ================================================================================
-本指南说明实验 F（`exp_F_nc_uda.py`，North Carolina 无监督域适应）的旧代码缺陷修复、
-部署依赖来源、实际 `common` 接口规范、实验 B 最佳 Checkpoint 真实性/最佳性核验机制、
-B-continued 配对对照参数与静态缺口审查、Protocol 2 数据隔离规则、可复现 CLI 命令以及
-目标环境验收清单。
+This guide covers the repairs to the old experiment F code (`exp_F_nc_uda.py`, North Carolina unsupervised domain adaptation): where the deployment dependencies come from, the real `common` interface, how B's best checkpoint is checked for identity and for being the selected checkpoint, the B-continued pairing and the static gaps that were found, protocol 2 isolation, reproducible CLI commands, and the acceptance list for the target environment.
 
-【重要状态声明（区分静态确认、待核实与待运行验证）】
-- 已完成静态确认：本次仅交付 `exp_F_nc_uda.py` 与 `REPAIR_GUIDE_F.txt`；未修改 `common`
-  模块，未重写 A/B/C/D/E/B-continued；`exp_F_nc_uda.py` 不导入其他实验脚本，无导入期副作用，
-  不调用任何课程模型 API 或 TPU 申请接口。
-- 待核实项：目标 TPU VM 上的实际数据集解压路径、`semi_splits.json` 中各随机种子记录、
-  NC `split.csv` 是否存在空间坐标列及物理空间缓冲距离、各随机种子已完成的实验 B 最佳权重。
-- 待运行验证项：除用户此前确认过的实验 B（seed 42、batch 2、crop 512、staged 模式）20 步
-  冒烟测试外，本次交付的 `exp_F_nc_uda.py` 及参考包中的 `exp_B_continued_control.py` 均尚未在
-  TPU 上执行训练。F 与 B-continued 的 TPU smoke、小样本过拟合、同运行中断恢复、正式训练与最终
-  评估精度全部属于“待独立运行验证”，语法检查通过不代表 TPU 运行或精度已通过。
+Status (static confirmation, items still to verify, and items still to run)
+- Confirmed statically: this delivery is `exp_F_nc_uda.py` and `REPAIR_GUIDE_F.txt` only. `common` was not modified. A, B, C, D, E, and B-continued were not rewritten. `exp_F_nc_uda.py` does not import other experiment scripts, has no import-time side effects, and does not call a course model API or a TPU request interface.
+- Still to verify on the target TPU VM: the real unpacked dataset paths, the per-seed records in `semi_splits.json`, whether the NC `split.csv` has coordinate columns and a physical spatial buffer, and the finished best weights of experiment B for each seed.
+- Still to run: aside from the experiment B smoke test the user already confirmed (seed 42, batch 2, crop 512, staged, 20 steps), neither this `exp_F_nc_uda.py` nor the reference `exp_B_continued_control.py` has been trained on a TPU. TPU smoke, small-sample overfit, same-run resume, formal training, and final accuracy for F and B-continued are all "to be run independently." A syntax check is not a TPU pass and is not an accuracy pass.
 
 --------------------------------------------------------------------------------
-一、旧版 `exp_F_nc_uda.py` 已确认问题与修复清单
+1. Confirmed problems in the old `exp_F_nc_uda.py` and the repairs
 --------------------------------------------------------------------------------
-1. 测试集选模泄漏（最严重协议违规）：
-   - 旧代码问题：训练循环内每隔 `val_interval` 步在 NC Charlotte 留出测试集上运行评估，
-     按 `charlotte_iou > best_charlotte_iou` 保存 `best_model.pth`，且使用 Student 模型评估。
-   - 修复实现：彻底移除训练期间对 NC Charlotte（以及 NC Durham）的任何 DataLoader 构造、
-     像素读取与评估调用。训练期仅在 SpaceNet Vegas `val` 上验证，并严格固定以 Teacher 的
-     Vegas `val` `building_iou` 选择最佳 Checkpoint。同时启用运行时 `_TrainingIsolationGuard`
-     拦截器，在 dataset 初始化、训练、验证、smoke 和 overfit 全程禁止打开任何 Vegas U、
-     Vegas test、NC mask 或 NC Durham/Charlotte 文件。
-   - 显式最终评估隔离：新增 `--eval_only` 与 `--compare_three_way` 显式入口；只有当训练和
-     超参预算完全冻结后，才通过显式最终评估入口读取 NC Charlotte 留出集。
+1. Test-set selection leak (the most serious protocol violation):
+   - Old behavior: every `val_interval` steps the training loop evaluated the NC Charlotte holdout and saved `best_model.pth` when `charlotte_iou > best_charlotte_iou`, using the Student.
+   - Repair: no DataLoader, pixel read, or evaluation of NC Charlotte or NC Durham happens during training. Training validates only on SpaceNet Vegas `val`, and the best checkpoint is the Teacher's Vegas `val` `building_iou`. A runtime `_TrainingIsolationGuard` blocks opening Vegas U, Vegas test, any NC mask, or NC Durham/Charlotte during dataset construction, training, validation, smoke, and overfit.
+   - Final evaluation is explicit: `--eval_only` and `--compare_three_way`. NC Charlotte is read only after training and the hyperparameter budget are frozen, and only through that entry point.
 
-2. 缺失或非法实验 B Checkpoint 时的静默回退与非严格加载：
-   - 旧代码问题：当 `--init_ckpt` 不存在时仅打印 Warning 并随机初始化；加载权重时使用
-     `strict=False`，且未核验权重是否来自实验 B 的 Vegas `val` 最佳 Teacher。
-   - 修复实现：`--init_checkpoint`（兼容别名 `--init_ckpt`）在训练时必须显式提供（仅同运行
-     `--resume` 可从已校验的自身配置读取并二次核对）。实现 `verify_and_load_source_b_checkpoint`，
-     严格拒绝缺失文件、非有限权重（NaN/Inf）、单模型权重（A/C/E）、SimCLR 编码器权重、
-     D（SimCLR 初始化）、B-continued 或 F 自身权重、非最佳 `latest_model.pth`，以及正式 F
-     误用 B 诊断（smoke/overfit）权重的情况。在 CPU 固定随机种子后构造 Student，以
-     `strict=True` 加载完整规范 `state_dict`，再在 CPU 上 `copy.deepcopy(student)` 生成
-     Teacher，确认两者值完全一致且参数存储指针独立后分别传至设备。
+2. A missing or illegal B checkpoint used to fall back silently, and loads were not strict:
+   - Old behavior: a missing `--init_ckpt` printed a warning and initialized at random. Loading used `strict=False` and did not check that the weights were B's best Teacher on Vegas `val`.
+   - Repair: `--init_checkpoint` (alias `--init_ckpt`) is required for training. Only a same-run `--resume` may read a checkpoint that was already checked, and it checks it again. `verify_and_load_source_b_checkpoint` rejects a missing file, non-finite weights (NaN/Inf), a single-model checkpoint (A/C/E), a SimCLR encoder, D (SimCLR initialization), B-continued or F's own weights, a non-best `latest_model.pth`, and a formal F run that was pointed at a B diagnostic (smoke/overfit) checkpoint. The Student is built on CPU with a fixed seed, the canonical `state_dict` is loaded with `strict=True`, then `copy.deepcopy(student)` builds the Teacher on CPU. The two must match in value and must not share parameter storage before they are moved to the device.
 
-3. Vegas L/U 划分读取错误与顺序截取回退：
-   - 旧代码问题：误按顶层 `split_data.get("labeled", [])` 读取 JSON（实际格式为
-     `seeds[str(seed)]["labeled"]`），导致读取为空并触发 fallback，直接按文件名排序截取前 20%
-     训练图像作为 L。
-   - 修复实现：调用 `read_semi_split(vegas_root, split_path, args.seed)` 严格验证并复用与 B
-     完全相同的 `semi_splits.json`（校验 `l_ratio == 0.2`、L/U 互斥且恰好覆盖 `images/train`
-     全部 PNG），禁止任何重划分或缺失回退。Vegas U 仅用于核对清单完整性，F 训练绝不打开
-     Vegas U 的图像或 mask。
+3. The Vegas L/U split was read from the wrong place, with a fallback that truncated by filename order:
+   - Old behavior: `split_data.get("labeled", [])` at the top level. The real format is `seeds[str(seed)]["labeled"]`, so the read was empty, the fallback sorted filenames, and the first 20% of training images became L.
+   - Repair: `read_semi_split(vegas_root, split_path, args.seed)` checks and reuses the same `semi_splits.json` as B (`l_ratio == 0.2`, L and U disjoint, and together they are exactly the PNGs in `images/train`). There is no re-split and no fallback when the file is missing. Vegas U is used only to check that the manifest is complete. F never opens a Vegas U image or mask.
 
-4. NC Raleigh 无标签数据扫描与路径猜测错误：
-   - 旧代码问题：猜测 `images/Raleigh` 或 `Raleigh/images`，失败后递归扫描 `nc_root` 下所有
-     `.png`/`.tif` 并靠路径字符串包含/不包含城市名过滤，极易混入留出集或 mask 文件。
-   - 修复实现：严格调用 `verify_geographic_manifest(nc_root, nc=True)` 校验 `split.csv`（仓库
-     标准映射：`images/train` = Raleigh，`images/val` = Durham，`images/test` = Charlotte）。
-     `build_nc_raleigh_unlabeled_manifest` 仅从验证通过的 `split == "train"` 且
-     `city == "raleigh"` 行构建无标签图像清单，校验与磁盘 `images/train/*.png` 精确一一对应、
-     非空、无重复，并执行 `_resolve_inside_no_symlink_escape` 防止路径越界或符号链接越界。
-     记录 `nc_split_csv_sha256`、`raleigh_manifest_sha256` 与样本数量，且不为计算 hash 提前解码
-     任何留出集图像。
+4. NC Raleigh unlabeled data were found by guessing paths:
+   - Old behavior: guess `images/Raleigh` or `Raleigh/images`, then recursively scan every `.png` and `.tif` under `nc_root` and filter by whether the path string contains a city name. Holdout images and masks were easy to include.
+   - Repair: `verify_geographic_manifest(nc_root, nc=True)` checks `split.csv` (repository mapping: `images/train` = Raleigh, `images/val` = Durham, `images/test` = Charlotte). `build_nc_raleigh_unlabeled_manifest` builds the unlabeled list only from rows with `split == "train"` and `city == "raleigh"`. Those rows must match `images/train/*.png` on disk exactly, must be non-empty, and must not contain duplicates. `_resolve_inside_no_symlink_escape` blocks paths and symlinks that leave the root. `nc_split_csv_sha256`, `raleigh_manifest_sha256`, and the sample count are recorded. Hashes are not computed by decoding holdout images early.
 
-5. `common` 接口调用错误与监督损失缺失辅助头：
-   - 旧代码问题：向 `LabeledSegDataset` 传递不存在的 `image_paths`/`mask_paths` 和 tuple
-     `img_size=(512, 512)`；向 `UnlabeledMeanTeacherDataset` 传递 `img_size=(512, 512)` 并读取
-     不存在的 `weak_image`/`strong_image` 键，忽略了 `valid_mask`；向 `UNetWithFCNHead` 传入
-     顺序颠倒的参数且仅对主头 logits 计算 `CrossEntropyLoss`（丢失权重 0.4 的辅助头）；
-     向 `save_checkpoint` 传递不存在的 `filename=` 参数。
-   - 修复实现：全部对齐 `BC_runtime` 真实签名（详见第二节）。监督分支调用
-     `student.compute_loss(imgs_l, masks_l)["loss"]`（包含主 FCNHead 与 0.4 权重辅助 FCNHead）；
-     无标签分支读取 `batch_u["weak_img"]`、`batch_u["strong_img"]` 与 `batch_u["valid_mask"]`。
+5. Wrong `common` calls, and the supervised loss dropped the auxiliary head:
+   - Old behavior: `LabeledSegDataset` was given `image_paths`/`mask_paths` and a tuple `img_size=(512, 512)`, which do not exist. `UnlabeledMeanTeacherDataset` was given `img_size=(512, 512)` and the code read `weak_image`/`strong_image`, which do not exist, and ignored `valid_mask`. `UNetWithFCNHead` arguments were in the wrong order, and `CrossEntropyLoss` was applied only to the main-head logits (the auxiliary head with weight 0.4 was dropped). `save_checkpoint` was called with a `filename=` argument that does not exist.
+   - Repair: every call matches the real `BC_runtime` signature (section 2). The supervised branch calls `student.compute_loss(imgs_l, masks_l)["loss"]` (main FCNHead plus the auxiliary FCNHead with weight 0.4). The unlabeled branch reads `batch_u["weak_img"]`, `batch_u["strong_img"]`, and `batch_u["valid_mask"]`.
 
-6. 优化器、EMA、BatchNorm 缓冲区与 ramp-up 公式错误：
-   - 旧代码问题：使用 `AdamW`；使用 `.data` 更新 EMA 且带 `1 - 1/(global_step+1)` 动态衰减，
-     未更新 BatchNorm 缓冲区（`running_mean`/`running_var`/`num_batches_tracked`）；使用
-     Gaussian ramp-up 而非实验 B 的线性 ramp-up。
-   - 修复实现：遵循 2026-12-03 更新，统一重建 Student 的 `torch.optim.SGD(lr=0.001, momentum=0.0,
-     dampening=0.0, weight_decay=0.0001, nesterov=False, foreach=False)`，Teacher 无优化器；
-     从阶段 `step=1` 重置 polynomial 衰减 `lr(step) = lr0 * (1 - (step - 1)/max_iters)**0.9`；
-     采用与 B/B-continued 完全一致的线性 ramp-up：
-     `lambda_u = unsup_weight * min(1.0, step / max(1, rampup_iters))`；
-     `update_teacher_ema` 在 `torch.no_grad()` 下原地更新参数与浮点 BN buffers，整数 BN buffers
-     直接 `copy_`，严禁使用 `.data`。
+6. Optimizer, EMA, BatchNorm buffers, and the ramp-up formula were wrong:
+   - Old behavior: `AdamW`; EMA updated through `.data` with a dynamic decay `1 - 1/(global_step+1)`; BatchNorm buffers (`running_mean`, `running_var`, `num_batches_tracked`) were not updated; a Gaussian ramp replaced B's linear ramp.
+   - Repair: follow the 2026-12-03 update. Rebuild the Student's `torch.optim.SGD(lr=0.001, momentum=0.0, dampening=0.0, weight_decay=0.0001, nesterov=False, foreach=False)`. The Teacher has no optimizer. Polynomial decay restarts at stage `step=1`: `lr(step) = lr0 * (1 - (step - 1)/max_iters)**0.9`. The linear ramp matches B and B-continued: `lambda_u = unsup_weight * min(1.0, step / max(1, rampup_iters))`. `update_teacher_ema` updates parameters and floating-point BN buffers in place under `torch.no_grad()`. Integer BN buffers are `copy_`-ed. `.data` is not used.
 
-7. XLA 动态图分支、padding 伪标签污染与逐项 `.item()` 同步：
-   - 旧代码问题：使用 `if high_conf_mask.sum() > 0:` 动态设备张量 Python 分支；未结合
-     `valid_mask` 排除几何增强产生的 padding 补零区域；在训练循环中逐项调用 `.item()`。
-   - 修复实现：伪标签筛选同时要求 `valid_pseudo_mask = (max_probs >= args.conf_thresh) & pad_valid_u`，
-     确保 padding 区域不参与无监督损失；`compute_unsupervised_loss` 采用 float32 逐像素交叉熵乘以
-     固定形状掩码，分母 `torch.clamp(num_valid, min=1.0)`，全无效伪标签时安全返回 0.0 且保留梯度路径；
-     支持 `--xla_graph_mode staged|combined`（默认 `staged`，分段 `mark_step()` 与实验 B 完全一致）；
-     损失与伪标签统计通过固定形状 `torch.stack` 合并，在当步最终 `mark_step()` 后一次性执行
-     `stats.cpu().tolist()`，随后检查 `total/sup/unsup` 有限性——若出现非有限值，此时当步 SGD
-     与 EMA 已执行，立即在写入当前步 Checkpoint 前抛错停止，保留此前有效 Checkpoint。
+7. Dynamic XLA branches, padded pseudo-labels, and a `.item()` sync on every scalar:
+   - Old behavior: `if high_conf_mask.sum() > 0:` branched in Python on a device tensor; padding from geometric augmentation was not excluded with `valid_mask`; `.item()` was called on each statistic inside the training loop.
+   - Repair: `valid_pseudo_mask = (max_probs >= args.conf_thresh) & pad_valid_u`, so padding does not enter the unsupervised loss. `compute_unsupervised_loss` is per-pixel float32 cross-entropy times a fixed-shape mask, with denominator `torch.clamp(num_valid, min=1.0)`. An all-invalid batch returns 0.0 and keeps the gradient path. `--xla_graph_mode staged|combined` defaults to `staged`, and the `mark_step()` splits match experiment B. Loss and pseudo-label statistics are stacked with `torch.stack` and fetched once with `stats.cpu().tolist()` after the step's final `mark_step()`. `total`, `sup`, and `unsup` are then checked for finite values. If one is non-finite, that step's SGD and EMA have already run; the run stops before writing this step's checkpoint and keeps the last valid checkpoint.
 
 --------------------------------------------------------------------------------
-二、部署依赖来源与 `BC_runtime` 真实接口核对
+2. Where the dependencies come from, and the real `BC_runtime` interface
 --------------------------------------------------------------------------------
-1. 公共模块部署来源（严禁退回旧版 A_baseline `common`）：
-   `exp_F_nc_uda.py` 与 `experiments_BC_final.zip` 解压出的 `common/`、`exp_B_vegas_semisup.py`、
-   `exp_B_continued_control.py` 放置在同一个工程根目录。启动时 `collect_runtime_common_hashes()`
-   自动核对以下 `BC_runtime` 标准 SHA256 并拒绝缺少 `return_valid_mask`/`valid_mask` 的旧版 `common`：
+1. Shared modules must not fall back to the old A_baseline `common`:
+   Place `exp_F_nc_uda.py` in the same project root as `common/`, `exp_B_vegas_semisup.py`, and `exp_B_continued_control.py` from `experiments_BC_final.zip`. At startup, `collect_runtime_common_hashes()` checks these `BC_runtime` SHA-256 values and rejects an old `common` that lacks `return_valid_mask` / `valid_mask`:
    - `common/__init__.py`: `0ca866f70fdb457aeeea3e709b1fd01458af5eb2cbe3d997ce2ebf47ade5bca0`
    - `common/unet_model.py`: `427581abefa71b59f8a1ab087aed5692ac172c9ef3de104ffb56de58f3915048`
    - `common/datasets_and_eval.py`: `c30d660c2e48ceaa81915f2c51b07c66f44c7be63ed5785ce6aaab80bf297504`
    - `common/xla_compat.py`: `72698c5b6f3379e45fe6e9997ad5ecd541f329d6e55ce937866bdb9163446dc5`
 
-2. `common` 真实函数/类签名：
-   - `UNetWithFCNHead(in_channels=3, num_classes=2, base_channels=64, dropout=.1, norm_type="BN", auxiliary=True)`：
-     原生 MMSegmentation 1.2.2 `EncoderDecoder`（`UNet` 骨干 + 主 `FCNHead` + 权重 0.4 的辅助 `FCNHead`）。
-     `forward(x)` 返回主头 logits；`compute_loss(images, masks)` 返回
-     `dict(loss=main + 0.4*aux, main_loss=main, auxiliary_loss=aux)`。
-   - `read_semi_split(root, split_file, seed)`：
-     读取 `semi_splits.json` 中 `document["seeds"][str(seed)]`，返回 `(labeled_records, unlabeled_records, ratio)`。
-   - `verify_geographic_manifest(root, nc=False)`：
-     核对 `root/split.csv` 的 `split`、`chip`、`city`（当 `nc=True` 时强制 `train=raleigh`、
-     `val=durham`、`test=charlotte`）、`block` 跨划分互斥性以及与磁盘 `images/{train,val,test}/*.png` 的一致性。
-   - `LabeledSegDataset(root_dir, split_file=None, split="labeled", img_size=512, seed=42, is_train=True, augment=True)`：
-     验证磁盘 `masks_mmseg` 仅含 `{0, 1}`；训练 padding 填入 `255`；验证/测试保持原图分辨率；
-     `__getitem__` 返回 `dict(image=Tensor, mask=Tensor, name=str)`。
-   - `UnlabeledMeanTeacherDataset(image_paths, crop_size=512)`：
-     仅打开 `image_paths` 中的图像文件；弱强视图共享同一次 `_geometry(..., return_valid_mask=True)` 几何变换，
-     仅颜色增强不同；返回 `dict(weak_img=Tensor, strong_img=Tensor, valid_mask=BoolTensor)`。
-   - `ImageOnlyDataset(image_paths)`：
-     无参考 mask 时仅加载原图，返回 `dict(image=Tensor, name=str)`。
-   - `evaluate_segmentation(model, dataloader, device, save_dir=None, num_vis_samples=5, tile_size=512, stride=None)`：
-     对 `batch_size=1` 的 `dataloader` 执行整图滑窗推理（0.5 概率阈值）并跨全数据集汇总 TP/FP/FN/TN，
-     返回 `dict(building_iou, building_dice, building_f1, building_precision, building_recall, miou, tp, fp, fn, tn, samples)`。
-   - `save_nc_visualizations(model, dataloader, save_dir, device, num_samples=5, tile_size=512)`：
-     生成 5 栏对比图（Image / Reference / Prediction / Overlay / Building probability）。
-   - `get_device(backend="tpu")`、`mark_step()`、`optimizer_step(optimizer, barrier=True)`、
-     `save_checkpoint(state, filepath, master_only=True)`。
+2. Real signatures:
+   - `UNetWithFCNHead(in_channels=3, num_classes=2, base_channels=64, dropout=.1, norm_type="BN", auxiliary=True)`: native MMSegmentation 1.2.2 `EncoderDecoder` (`UNet` backbone, main `FCNHead`, auxiliary `FCNHead` with weight 0.4). `forward(x)` returns the main-head logits. `compute_loss(images, masks)` returns `dict(loss=main + 0.4*aux, main_loss=main, auxiliary_loss=aux)`.
+   - `read_semi_split(root, split_file, seed)`: reads `document["seeds"][str(seed)]` in `semi_splits.json` and returns `(labeled_records, unlabeled_records, ratio)`.
+   - `verify_geographic_manifest(root, nc=False)`: checks `split`, `chip`, and `city` in `root/split.csv` (when `nc=True`, `train=raleigh`, `val=durham`, `test=charlotte`), that `block` ids do not cross splits, and that the rows match `images/{train,val,test}/*.png` on disk.
+   - `LabeledSegDataset(root_dir, split_file=None, split="labeled", img_size=512, seed=42, is_train=True, augment=True)`: checks that `masks_mmseg` contains only `{0, 1}`. Training padding is `255`. Validation and test keep the original resolution. `__getitem__` returns `dict(image=Tensor, mask=Tensor, name=str)`.
+   - `UnlabeledMeanTeacherDataset(image_paths, crop_size=512)`: opens only the files in `image_paths`. The weak and strong views share one `_geometry(..., return_valid_mask=True)` transform and differ only in color augmentation. Returns `dict(weak_img=Tensor, strong_img=Tensor, valid_mask=BoolTensor)`.
+   - `ImageOnlyDataset(image_paths)`: when there is no reference mask, loads the image only and returns `dict(image=Tensor, name=str)`.
+   - `evaluate_segmentation(model, dataloader, device, save_dir=None, num_vis_samples=5, tile_size=512, stride=None)`: sliding-window inference on a `batch_size=1` loader (probability threshold 0.5), pools TP/FP/FN/TN over the dataset, and returns `dict(building_iou, building_dice, building_f1, building_precision, building_recall, miou, tp, fp, fn, tn, samples)`.
+   - `save_nc_visualizations(model, dataloader, save_dir, device, num_samples=5, tile_size=512)`: a 5-panel figure (Image / Reference / Prediction / Overlay / Building probability).
+   - `get_device(backend="tpu")`, `mark_step()`, `optimizer_step(optimizer, barrier=True)`, `save_checkpoint(state, filepath, master_only=True)`.
 
-3. 目标运行环境版本记录要求：
-   使用既有实验 B 能正常运行的课程 TPU VM 环境，禁止自动升级或篡改 `torch` / `torch_xla` 配对版本，
-   不猜测 `ACCELERATOR_TYPE`（若终端缺失 TPU 环境变量，先在课程终端恢复官方环境变量）。
-   期望兼容环境：Python 3.10+、`torch==2.6.0`、`torch_xla==2.6.0`（单进程 `world_size=1`，backend=TPU）、
-   `mmsegmentation==1.2.2`、`mmengine==0.10.7`（`>=0.5,<1.0`）、编译版 `mmcv`（`>=2.0,<2.2`，非 `mmcv-lite`）。
-   每次运行均在 `run_config.json` 与结果 JSON 的 `environment_versions` 字段自动记录实际版本号。
+3. Record the target environment:
+   Use the course TPU VM environment in which experiment B already runs. Do not upgrade or rewrite the `torch` / `torch_xla` pair. Do not guess `ACCELERATOR_TYPE` (if the shell is missing TPU variables, restore the official course environment first). Expected compatible set: Python 3.10+, `torch==2.6.0`, `torch_xla==2.6.0` (single process, `world_size=1`, backend=TPU), `mmsegmentation==1.2.2`, `mmengine==0.10.7` (`>=0.5,<1.0`), compiled `mmcv` (`>=2.0,<2.2`, not `mmcv-lite`). Every run records the actual versions in `environment_versions` inside `run_config.json` and the result JSON.
 
 --------------------------------------------------------------------------------
-三、实验 B 最佳 Checkpoint 核验方法与 B-continued 公平性/缺口审查
+3. Checking that B's checkpoint is the selected one, and the gaps in B-continued
 --------------------------------------------------------------------------------
-1. 实验 B 源 Checkpoint 的真实性与最佳性核验（`verify_and_load_source_b_checkpoint`）：
-   实验 B 实际保存的 `best_model.pth` 顶层包含：`iter`、`state_dict`、`student_state_dict`、
-   `teacher_state_dict`、`selected_model="teacher"`、`optimizer`、`best_iou`、`val_metrics`、
-   `val_metrics_student`、`config` 及 RNG 状态（注：B 实际源码中 checkpoint 顶层并没有虚构的
-   `experiment="B"` 或 `is_best` 字段，`experiment="B"` 位于同目录 `metrics_summary.json` 中）。
-   因此，`exp_F_nc_uda.py` 通过以下多重证据链严格核实 B 来源与最佳选模：
-   - 顶层键完整性：必须同时具备 `state_dict`、`student_state_dict`、`teacher_state_dict`、
-     `selected_model`、`optimizer`、`iter`、`best_iou`、`val_metrics`、`config`；
-   - 方法与结构核对：`config["method"] == "mean_teacher"` 且
-     `config["architecture"] == "mmseg_1.2.2_unet_fcn_bn_aux0.4"`；同时检查不包含
-     `init_checkpoint`、`pretrained_encoder`、`encoder_checkpoint`、`raleigh_manifest_sha256`
-     等属于 B-continued / C / D / F 的派生字段；
-   - 分支一致性与有限性：`selected_model == "teacher"`，`state_dict` 与 `teacher_state_dict`
-     所有键、形状、数据类型、数值 100% 相等，且全部张量均有限（无 NaN/Inf）；
-   - 随机种子与数据划分一致性：`config["seed"] == args.seed`、`config["base_channels"] == args.base_channels`、
-     `config["split_sha256"] == current_split_sha256`；
-   - 最佳选模核验：拒绝文件名为 `latest_model.pth` 的输入；校验 checkpoint 内的
-     `val_metrics["building_iou"] == best_iou`（防止把验证精度已回落的 `latest_model.pth` 重命名冒充 `best_model.pth`）；
-   - 同目录血统文件交叉核验：若源 checkpoint 所在目录存在 `run_config.json`、`history.jsonl`、
-     `metrics_summary.json`，自动核对 `history.jsonl` 中历次 `vegas_val.building_iou` 的最大值与
-     `best_iou` 一致，且 `metrics_summary.json` 中 `experiment == "B"`；
-   - 诊断/正式隔离：当 F 运行正式模式（非 `--smoke_test` / `--overfit_test`）时，若源 B 的
-     `config["smoke_test"]` 或 `config["overfit_test"]` 为 True，立即报错拒绝。
+1. `verify_and_load_source_b_checkpoint` checks identity and that the checkpoint is the selected one:
+   B's `best_model.pth` contains, at the top level: `iter`, `state_dict`, `student_state_dict`, `teacher_state_dict`, `selected_model="teacher"`, `optimizer`, `best_iou`, `val_metrics`, `val_metrics_student`, `config`, and RNG state. B's source does not put a fictional `experiment="B"` or `is_best` field at the top level. `experiment="B"` is in `metrics_summary.json` in the same directory.
+   `exp_F_nc_uda.py` therefore checks several pieces of evidence:
+   - Required top-level keys: `state_dict`, `student_state_dict`, `teacher_state_dict`, `selected_model`, `optimizer`, `iter`, `best_iou`, `val_metrics`, and `config`.
+   - Method and architecture: `config["method"] == "mean_teacher"` and `config["architecture"] == "mmseg_1.2.2_unet_fcn_bn_aux0.4"`. Derived fields that belong to B-continued, C, D, or F must be absent: `init_checkpoint`, `pretrained_encoder`, `encoder_checkpoint`, `raleigh_manifest_sha256`.
+   - The selected branch matches and is finite: `selected_model == "teacher"`. `state_dict` and `teacher_state_dict` match in every key, shape, dtype, and value, and every tensor is finite (no NaN/Inf).
+   - Seed and split: `config["seed"] == args.seed`, `config["base_channels"] == args.base_channels`, and `config["split_sha256"] == current_split_sha256`.
+   - It is the selected checkpoint: a file named `latest_model.pth` is rejected. `val_metrics["building_iou"]` must equal `best_iou`, so a `latest_model.pth` whose validation score has fallen cannot be renamed to `best_model.pth`.
+   - Sibling files, when present: `run_config.json`, `history.jsonl`, and `metrics_summary.json` in the same directory. The maximum `vegas_val.building_iou` in `history.jsonl` must equal `best_iou`, and `metrics_summary.json` must have `experiment == "B"`.
+   - Diagnostic versus formal: in a formal F run (not `--smoke_test` or `--overfit_test`), `config["smoke_test"]` or `config["overfit_test"]` equal to True on the source B checkpoint is an error.
 
-2. B-continued 配对参数与 `BC_runtime` 原脚本静态缺口审查：
-   - 配对一致性设计：F 与 `exp_B_continued_control.py` 从完全相同 SHA256 的实验 B `best_model.pth`
-     出发，Student 与 Teacher 均初始化自同一份 `state_dict`；重建相同 SGD、重置 polynomial 学习率调度与
-     线性 ramp-up（从 step 1 开始）；使用相同的额外预算（正式 4000 步 / 200 步验证，smoke 20 步 / 10 步验证，
-     overfit 200 步 / 20 步验证）、相同的每分支 `batch_size`、`img_size`、`ema_decay`、`conf_thresh`、
-     `unsup_weight`、`rampup_iters`；DataLoader 采样器 RNG 种子与 `exp_B_continued_control.py` 完全配对：
-     有标签分支 `seed + 2000`，无标签分支 `seed + 3000`。
-   - 已审查出的 `BC_runtime` 原版 `exp_B_continued_control.py` 实际缺口（不擅自修改原文件，在指南与
-     `b_continued_comparability_audit` 中如实披露并执行保护）：
-     (a) 源权重校验缺口：原版 `exp_B_continued_control.py` 仅检查 `"state_dict" in init_ckpt`，未校验
-         源 checkpoint 是否确实为同 seed、同 `split_sha256` 的实验 B 最佳权重。因此运行 B-continued 时，
-         必须传入与 F 完全相同的 B `best_model.pth`；F 的 `--compare_three_way` 会强制比对两者的
-         `init_checkpoint_sha256`，若不一致则在 `comparability_blockers` 中阻止将其标为严格匹配对照。
-     (b) Overfit 样本数硬编码：原版 `exp_B_continued_control.py` 在 `--overfit_test` 下硬编码取前 4 张
-         （`min(4, len(train_l))`）。虽然 F 支持 `--overfit_count`（4 到 8，默认 4），若需与 B-continued
-         严格配对对比 overfit，F 应保持默认的 `--overfit_count 4`。
-     (c) `--resume` 状态缺口：原版 `exp_B_continued_control.py` 的 checkpoint 未保存 `numpy_rng` 和
-         DataLoader `generator` 状态，且它通过 `from exp_B_vegas_semisup import ...` 跨脚本导入辅助函数。
-     (d) 缺少 `--eval_only` 且正式运行末尾自动评估 Charlotte：原版 `exp_B_continued_control.py` 没有
-         `--eval_only` 参数，且在非诊断模式下训练结束会自动运行一次 NC Charlotte 评估。因此，必须先在
-         Vegas `val` 上彻底冻结所有超参数与训练预算后，再启动正式 B-continued 训练；其末尾输出的
-         Charlotte 结果绝不可反馈用于调整 F 或任何模型的超参数/选模。最终三组对比统一使用 `exp_F_nc_uda.py --compare_three_way`
-         在同一评估入口、同一清单下重跑并核验。
+2. Pairing with B-continued, and static gaps in the original `BC_runtime` script (the original file is not edited; the gaps are disclosed in this guide and in `b_continued_comparability_audit`, and the guards below are applied):
+   - Pairing: F and `exp_B_continued_control.py` start from a B `best_model.pth` with the same SHA-256. Student and Teacher are both initialized from that `state_dict`. Both rebuild the same SGD and reset polynomial decay and the linear ramp from step 1. They share the extra budget (formal: 4000 steps, validate every 200; smoke: 20 steps, validate every 10; overfit: 200 steps, validate every 20), the per-branch `batch_size`, `img_size`, `ema_decay`, `conf_thresh`, `unsup_weight`, and `rampup_iters`. DataLoader generator seeds match `exp_B_continued_control.py`: labeled branch `seed + 2000`, unlabeled branch `seed + 3000`.
+   - Gaps found in the original `exp_B_continued_control.py`:
+     (a) Source-weight check: the original script only checks `"state_dict" in init_ckpt`. It does not check that the source is B's best weights for the same seed and the same `split_sha256`. B-continued must be given the same B `best_model.pth` as F. F's `--compare_three_way` compares `init_checkpoint_sha256`. A mismatch is recorded in `comparability_blockers` and the pair is not marked as a strict control.
+     (b) Overfit count is hardcoded: under `--overfit_test` the original script takes the first 4 images (`min(4, len(train_l))`). F accepts `--overfit_count` (4 to 8, default 4). A strict overfit comparison with B-continued should keep `--overfit_count 4`.
+     (c) `--resume` state: the original checkpoint does not save `numpy_rng` or the DataLoader `generator` state, and the script imports helpers with `from exp_B_vegas_semisup import ...`.
+     (d) No `--eval_only`, and a formal run evaluates Charlotte at the end: the original script has no `--eval_only`, and outside diagnostic mode it evaluates NC Charlotte once when training ends. Freeze every hyperparameter and the training budget on Vegas `val` before starting formal B-continued. The Charlotte number printed at the end must not be used to tune F or any other model. The final three-way comparison is rerun through `exp_F_nc_uda.py --compare_three_way`, one entry point and one manifest.
 
 --------------------------------------------------------------------------------
-四、Protocol 2 数据清单与严格隔离规则
+4. Protocol 2 manifests and isolation
 --------------------------------------------------------------------------------
-1. SpaceNet Vegas 数据目录（`--vegas_root`，默认结构 `data/processed/spacenet_vegas`）：
-   - 包含 `images/{train,val,test}/*.png`、`masks_mmseg/{train,val,test}/*.png`（已由原始 0/255 转换为 0/1，
-     `reduce_zero_label=False`，`num_classes=2`，`255` 仅作训练裁剪 padding 忽略值）、`split.csv` 与 `semi_splits.json`。
-   - F 训练仅使用固定 `semi_splits.json` 中的 20% `labeled` 子集（Vegas L）进行监督训练，在 Vegas `val` 上选模。
-   - 80% `unlabeled` 子集（Vegas U）仅在 `read_semi_split` 中核对清单完整性，F 训练期间由 `_TrainingIsolationGuard`
-     禁止打开任何 Vegas U 图像或 mask，也禁止打开 Vegas `test`。
+1. SpaceNet Vegas (`--vegas_root`, default `data/processed/spacenet_vegas`):
+   - Contains `images/{train,val,test}/*.png`, `masks_mmseg/{train,val,test}/*.png` (converted from 0/255 to 0/1, `reduce_zero_label=False`, `num_classes=2`, `255` only as the ignore value for training-crop padding), `split.csv`, and `semi_splits.json`.
+   - F trains with supervision only on the fixed 20% `labeled` subset (Vegas L) and selects on Vegas `val`.
+   - The 80% `unlabeled` subset (Vegas U) is checked for completeness inside `read_semi_split`. During F training, `_TrainingIsolationGuard` forbids opening any Vegas U image or mask, and forbids opening Vegas `test`.
 
-2. North Carolina 数据目录（`--nc_root`，默认结构 `data/processed/nc`）：
-   - 以 `split.csv` 为唯一权威清单：`train` = Raleigh，`val` = Durham，`test` = Charlotte，
-     对应 `images/{train,val,test}/*.png` 及可选的 `masks_mmseg/{train,val,test}/*.png`。
-   - F 的训练、冒烟（`--smoke_test`）和过拟合（`--overfit_test`）允许且必须读取 NC Raleigh（`images/train`）
-     无标签图片以验证目标域无标签适应流程（注意：不要照搬 D/E 的“诊断模式不访问 NC”，因为 F 的无标签分支本身就是 NC Raleigh）。
-   - 严格隔离红线：
-     * 即使磁盘上已由 `prepare_nc.py` 生成了 `masks_mmseg/train`（Raleigh）、`masks_mmseg/val`（Durham）或
-       `masks_mmseg/test`（Charlotte），F 在训练、验证、smoke、overfit 与选模全过程中严禁读取任何 NC mask；
-       不能将“训练不使用 NC 标签”误表述为“NC 数据没有标签”。
-     * F 在训练、验证、smoke、overfit 与选模期间严禁读取 NC Durham（`val`）或 NC Charlotte（`test`）的任何像素或标签。
-     * 现有 `split.csv` 的 `block` 互斥检查仅证明各划分不共享同一 block ID，并不等于已证明存在物理空间距离缓冲
-       （spatial buffer）；脚本自动审计 `split.csv` 是否含坐标列并在 `spatial_isolation_audit` 与 `disclosures` 中如实记录限制。
+2. North Carolina (`--nc_root`, default `data/processed/nc`):
+   - `split.csv` is the only authority: `train` = Raleigh, `val` = Durham, `test` = Charlotte, matching `images/{train,val,test}/*.png` and optional `masks_mmseg/{train,val,test}/*.png`.
+   - F's training, smoke (`--smoke_test`), and overfit (`--overfit_test`) may and must read unlabeled NC Raleigh images (`images/train`) so the unlabeled target branch is actually exercised. Do not copy the D/E rule "diagnostic mode does not touch NC," because F's unlabeled branch is NC Raleigh.
+   - Hard isolation:
+     * Even if `prepare_nc.py` has already written `masks_mmseg/train` (Raleigh), `masks_mmseg/val` (Durham), or `masks_mmseg/test` (Charlotte), F must not read any NC mask during training, validation, smoke, overfit, or selection. "Training does not use NC labels" is not the same statement as "NC data have no labels."
+     * During training, validation, smoke, overfit, and selection, F must not read any pixel or label from NC Durham (`val`) or NC Charlotte (`test`).
+     * A `block` exclusivity check in `split.csv` only shows that splits do not share a block id. It does not prove a physical spatial buffer. The script audits whether `split.csv` has coordinate columns and records the limit in `spatial_isolation_audit` and `disclosures`.
 
 --------------------------------------------------------------------------------
-五、完整 CLI 执行命令（课程 TPU VM 环境）
+5. CLI on the course TPU VM
 --------------------------------------------------------------------------------
-以下命令均与交付的 `exp_F_nc_uda.py` 和 `BC_runtime` 原版 `exp_B_continued_control.py` 的 `argparse`
-严格一致，不依赖 Colab、不调用课程 API、不申请 TPU。请在已具备实验 B 运行环境的终端中执行：
+These commands match the argparse of the delivered `exp_F_nc_uda.py` and of the original `BC_runtime` `exp_B_continued_control.py`. They do not depend on Colab, do not call the course API, and do not request a TPU. Run them in a shell where experiment B already runs.
 
-【0. 路径参数设置与环境/语法预检】
+0. Paths, and a syntax and environment check
 ```bash
 export PYTHONPATH=.
 export WORK_DIR_BASE=/mnt/group/roof_solar/work_dirs
@@ -231,11 +118,10 @@ python -m py_compile common/*.py exp_B_vegas_semisup.py exp_B_continued_control.
 python check_environment.py --device tpu --output $WORK_DIR_BASE/env_check_tpu.json
 ```
 
-【1. 20 步快速冒烟测试（Smoke Test：batch_size=2，crop=512，staged，第 10/20 步在 Vegas val 验证）】
-注：F 的 smoke 测试使用实验 B 同 seed 的 smoke（或正式）`best_model.pth` 初始化，读取 Vegas L 与 NC Raleigh U，
-绝不读取 Durham/Charlotte 像素或任何 NC mask。
+1. 20-step smoke test (batch_size=2, crop=512, staged, Vegas val at steps 10 and 20)
+F's smoke test initializes from B's smoke (or formal) `best_model.pth` for the same seed, reads Vegas L and NC Raleigh U, and never reads Durham/Charlotte pixels or any NC mask.
 ```bash
-# 若尚未生成实验 B seed 42 的 smoke best_model.pth，先运行 B smoke：
+# If B's seed-42 smoke best_model.pth does not exist yet, run B smoke first:
 python exp_B_vegas_semisup.py \
     --vegas_root $VEGAS_ROOT \
     --split_json $SPLIT_JSON \
@@ -247,7 +133,7 @@ python exp_B_vegas_semisup.py \
     --xla_graph_mode staged \
     --smoke_test
 
-# 实验 F 20 步冒烟测试：
+# Experiment F, 20 steps:
 python exp_F_nc_uda.py \
     --vegas_root $VEGAS_ROOT \
     --nc_root $NC_ROOT \
@@ -261,7 +147,7 @@ python exp_F_nc_uda.py \
     --xla_graph_mode staged \
     --smoke_test
 
-# 实验 B-continued 20 步冒烟测试（使用 BC_runtime 原脚本实际参数）：
+# Experiment B-continued, 20 steps (the real BC_runtime arguments):
 python exp_B_continued_control.py \
     --vegas_root $VEGAS_ROOT \
     --split_json $SPLIT_JSON \
@@ -275,9 +161,8 @@ python exp_B_continued_control.py \
     --smoke_test
 ```
 
-【2. 小样本过拟合检查（Overfit Test：固定 4–8 张 Vegas L 及 NC Raleigh U，关闭有标签随机增强，200 步）】
-注：Vegas L 关闭随机增强（确定性中心裁剪）并在 `overfit_train_teacher`/`overfit_train_student` 上监控训练子集拟合；
-NC Raleigh 无标签分支仅验证弱/强视图一致性学习流程，严禁读取任何 Raleigh 真实 mask。
+2. Small-sample overfit (a fixed 4–8 Vegas L images and NC Raleigh U images, labeled random augmentation off, 200 steps)
+Vegas L uses a deterministic center crop, and fit on that subset is monitored in `overfit_train_teacher` / `overfit_train_student`. The unlabeled Raleigh branch only checks weak/strong consistency. It must not read any real Raleigh mask.
 ```bash
 python exp_F_nc_uda.py \
     --vegas_root $VEGAS_ROOT \
@@ -294,15 +179,13 @@ python exp_F_nc_uda.py \
     --overfit_test
 ```
 
-【3. 正式训练（Formal Training：至少覆盖 seed 42, 43, 44；4000 步，每 200 步 Vegas val 验证）】
-注：正式运行必须在已冻结全部超参和预算后执行。每个 seed 的 F 与 B-continued 必须从该 seed 对应的正式实验 B
-`best_model.pth`（完全相同的 SHA256）初始化。F 正式训练期间不读取 NC Charlotte；B-continued 原脚本因需
-`--nc_root` 并在末尾自动执行 Charlotte 评估，其结果严禁回传用于任何选模或调参。
+3. Formal training (seeds 42, 43, and 44 at minimum; 4000 steps, Vegas val every 200)
+Run this only after every hyperparameter and the budget are frozen. For each seed, F and B-continued must start from that seed's formal B `best_model.pth` (the same SHA-256). F does not read NC Charlotte during formal training. The original B-continued script requires `--nc_root` and evaluates Charlotte at the end; that number must not be fed back into selection or tuning.
 ```bash
 for SEED in 42 43 44; do
     B_BEST_CKPT=$WORK_DIR_BASE/exp_B/seed_${SEED}/formal/best_model.pth
 
-    # (a) 实验 F 正式训练（仅在 Vegas val 选模，不访问 Charlotte）：
+    # (a) Formal F (select on Vegas val only; Charlotte is not read):
     python exp_F_nc_uda.py \
         --vegas_root $VEGAS_ROOT \
         --nc_root $NC_ROOT \
@@ -323,7 +206,7 @@ for SEED in 42 43 44; do
         --rampup_iters 1000 \
         --xla_graph_mode staged
 
-    # (b) 实验 B-continued 正式训练（BC_runtime 原脚本实际 CLI）：
+    # (b) Formal B-continued (the real BC_runtime CLI):
     python exp_B_continued_control.py \
         --vegas_root $VEGAS_ROOT \
         --nc_root $NC_ROOT \
@@ -346,11 +229,10 @@ for SEED in 42 43 44; do
 done
 ```
 
-【4. 同一运行中断恢复（Same-Run Resume：区分诊断子集与正式全量恢复）】
-注：`--resume` 仅用于恢复当前 F 同一目录下的中断运行，不能作为实验 B 权重初始化入口。若同时传入
-`--init_checkpoint`，脚本仅核对其 SHA256 与中断前完全一致，绝不覆盖已恢复的模型或优化器状态。
+4. Resume the same run (diagnostic subsets and the full formal run are separate)
+`--resume` only continues an interrupted F run in the same directory. It is not how F is initialized from B. If `--init_checkpoint` is also passed, the script only checks that its SHA-256 matches the value from before the interruption. It does not overwrite the restored model or optimizer.
 ```bash
-# 恢复正式运行（seed 42）：
+# Resume the formal run (seed 42):
 python exp_F_nc_uda.py \
     --vegas_root $VEGAS_ROOT \
     --nc_root $NC_ROOT \
@@ -366,7 +248,7 @@ python exp_F_nc_uda.py \
     --xla_graph_mode staged \
     --resume $WORK_DIR_BASE/exp_F/seed_42/formal/latest_model.pth
 
-# 恢复诊断冒烟运行（seed 42，注意必须带上 --smoke_test 与相同的 --batch_size 2）：
+# Resume the diagnostic smoke run (seed 42; keep --smoke_test and --batch_size 2):
 python exp_F_nc_uda.py \
     --vegas_root $VEGAS_ROOT \
     --nc_root $NC_ROOT \
@@ -382,15 +264,10 @@ python exp_F_nc_uda.py \
     --resume $WORK_DIR_BASE/exp_F/seed_42/smoke/latest_model.pth
 ```
 
-【5. 显式最终评估（`--eval_only`）与 B / B-continued / F 三组配对比较汇总（`--compare_three_way`）】
-注：仅在所有训练与模型选择冻结后执行。`--compare_three_way` 会对每个 seed（42, 43, 44）加载 B（Protocol 1）、
-B-continued（Protocol 1）与 F（Protocol 2）的 `best_model.pth`，在同一 Charlotte 清单、相同整图滑窗
-（`tile_size=512, stride=256`、`batch_size=1`、概率阈值 `0.5`）下执行评估、生成固定样本 5 栏对比图与
-典型/失败案例图、计算空间块重采样（spatial block bootstrap）95% 置信区间，并自动输出每 seed 原始指标、
-配对差值（`F - B` 与 `F - B_continued`）以及跨 seed 均值和标准差（同时给出样本标准差 `ddof=1` 与总体标准差 `ddof=0`；
-未运行或缺失的 seed 标记为 `"missing"` / `null`，绝不填 0）。
+5. Explicit final evaluation (`--eval_only`) and the three-way B / B-continued / F comparison (`--compare_three_way`)
+Run this only after all training and model selection are frozen. `--compare_three_way` loads `best_model.pth` for B (protocol 1), B-continued (protocol 1), and F (protocol 2) for each seed (42, 43, 44), evaluates them on the same Charlotte list with the same sliding window (`tile_size=512, stride=256`, `batch_size=1`, probability threshold `0.5`), writes 5-panel figures and typical/failure cases for a fixed sample, computes a spatial-block bootstrap 95% interval, and writes per-seed raw metrics, paired differences (`F - B` and `F - B_continued`), and the cross-seed mean and standard deviation (both sample `ddof=1` and population `ddof=0`). A seed that was not run or whose files are missing is `"missing"` / `null`. It is never filled in as 0.
 ```bash
-# 单种子（例如 seed 42）F 显式最终评估（含可选 Vegas test 回归评估）：
+# Explicit final evaluation of F for one seed at a time, with optional Vegas test:
 for SEED in 42 43 44; do
     python exp_F_nc_uda.py \
         --vegas_root $VEGAS_ROOT \
@@ -405,7 +282,7 @@ for SEED in 42 43 44; do
         --eval_only
 done
 
-# 跨 seed (42, 43, 44) 三组（B vs B-continued vs F）统一评估、公平性血统核验与统计汇总：
+# Seeds 42, 43, 44: one evaluation of B vs B-continued vs F, lineage check, and summary:
 python exp_F_nc_uda.py \
     --vegas_root $VEGAS_ROOT \
     --nc_root $NC_ROOT \
@@ -424,32 +301,30 @@ python exp_F_nc_uda.py \
 ```
 
 --------------------------------------------------------------------------------
-六、验收测试清单与执行方法（Checklist）
+6. Acceptance tests
 --------------------------------------------------------------------------------
-以下验收项中，静态语法检查已在生成阶段确认，其余运行时契约测试与 TPU 训练均标为【待执行】。
-在目标机器上，可通过下方的一键契约自检脚本验证第 1–16 项逻辑契约（使用 CPU 合成 fixture 与轻量替身，
-无需申请 TPU），随后在 TPU 上执行 smoke、overfit 与正式训练验证。
+Syntax was confirmed when this file was generated. The other runtime contracts and all TPU training are marked "to be run."
+On the target machine, the inline script below checks items 1–16 with a CPU synthetic fixture and a small stand-in (no TPU request). Then run smoke, overfit, and formal training on the TPU.
 
-[已静态确认] 1. 语法与真实接口对齐：`exp_F_nc_uda.py` 语法编译通过，导入并核对 `BC_runtime` `common` SHA256。
-[待执行] 2. 缺失 B Checkpoint / 错误结构 / 错误来源（A/C/D/E/B-continued/F）/ 错误 seed / 错误 `split_sha256` 拒绝。
-[待执行] 3. 非最佳 B Checkpoint（`val_metrics.building_iou != best_iou` 或 `latest_model.pth`）与非有限权重（NaN/Inf）拒绝。
-[待执行] 4. 正式 F 运行拒绝加载实验 B 的诊断（smoke/overfit）Checkpoint。
-[待执行] 5. `strict=True` 严格加载与 CPU 独立初始化：Student 与 Teacher 初始参数 100% 相等且 `data_ptr()` 完全独立。
-[待执行] 6. 训练期间打开 NC mask、`Vegas U`、NC Durham（`val`）或 NC Charlotte（`test`）像素被 `_TrainingIsolationGuard` 立即拦截（抛出 `PermissionError`）。
-[待执行] 7. `split.csv` 城市/划分不匹配、文件缺失、符号链接越界或路径越界被拒绝；固定 20% Vegas L 复用。
-[待执行] 8. SGD 优化器配置（`lr=0.001, momentum=0.0, weight_decay=1e-4, foreach=False`）与阶段重置 polynomial 调度、线性 ramp-up 核验。
-[待执行] 9. 无 `.data` 的原地 EMA 更新：浮点参数与浮点 BN buffers 按 EMA 更新，整数 BN buffers 直接拷贝；验证后恢复 `student.train()` 与 `teacher.eval()`。
-[待执行] 10. 弱强视图几何对齐、`valid_mask` 排除 padding 区域、全无效伪标签返回 0.0 损失且梯度不产生 NaN。
-[待执行] 11. 非有限损失发生时，在写入当前步 Checkpoint 前立即停止，保留此前有效 Checkpoint。
-[待执行] 12. 仅依据 Teacher 在 Vegas `val` 上的 `building_iou` 选择 `best_model.pth`，且 `best_model.pth` 的规范 `state_dict` 与 `teacher_state_dict` 完全一致。
-[待执行] 13. `--resume` 拒绝 AdamW 状态、缺失优化器元数据的旧 Checkpoint、其他实验 Checkpoint 或任何配置篡改。
-[待执行] 14. 同一运行中断后 `--resume` 与无中断连续运行的最终模型参数、优化器状态和迭代步数逐项一致。
-[待执行] 15. `--eval_only` 与 `--compare_three_way` 仅在显式调用时访问 Charlotte：全量参考 mask 时定量评估；全无参考 mask（且无未转换 `masks/test`）时仅输出可视化且 `metrics=None`；部分缺失或存在未转换原始 `masks/test` 时立即报错。
-[待执行] 16. 三组比较（B / B-continued / F）使用同一 Charlotte 清单、验证 `init_checkpoint_sha256` 血统一致性、输出配对差值与均值/标准差，缺失组标记为 `"missing"`。
-[待执行] 17. 目标 TPU 环境下的 20 步 smoke、4–8 张样本 overfit 以及 seed 42/43/44 正式训练与最终评估。
+[confirmed statically] 1. Syntax and the real interface: `exp_F_nc_uda.py` compiles, and the `BC_runtime` `common` SHA-256 values are checked on import.
+[to be run] 2. Reject a missing B checkpoint, a wrong structure, a wrong source (A/C/D/E/B-continued/F), a wrong seed, or a wrong `split_sha256`.
+[to be run] 3. Reject a B checkpoint that is not the selected one (`val_metrics.building_iou != best_iou`, or the file is `latest_model.pth`) and reject non-finite weights (NaN/Inf).
+[to be run] 4. A formal F run rejects a diagnostic (smoke/overfit) checkpoint from experiment B.
+[to be run] 5. `strict=True` load and independent CPU initialization: Student and Teacher start equal in every parameter, and their `data_ptr()` values are distinct.
+[to be run] 6. Opening an NC mask, Vegas U, NC Durham (`val`), or NC Charlotte (`test`) during training is blocked immediately by `_TrainingIsolationGuard` (`PermissionError`).
+[to be run] 7. A `split.csv` with the wrong city or split, a missing file, a symlink escape, or a path escape is rejected. The fixed 20% Vegas L split is reused.
+[to be run] 8. SGD config (`lr=0.001, momentum=0.0, weight_decay=1e-4, foreach=False`), the stage-reset polynomial schedule, and the linear ramp.
+[to be run] 9. In-place EMA without `.data`: floating-point parameters and floating-point BN buffers follow the EMA; integer BN buffers are copied. After validation, `student.train()` and `teacher.eval()` are restored.
+[to be run] 10. Weak and strong views share geometry, `valid_mask` excludes padding, and an all-invalid pseudo-label batch returns loss 0.0 without NaN gradients.
+[to be run] 11. A non-finite loss stops the run before this step's checkpoint is written, and earlier valid checkpoints remain.
+[to be run] 12. `best_model.pth` is chosen only by the Teacher's Vegas `val` `building_iou`, and its canonical `state_dict` matches `teacher_state_dict`.
+[to be run] 13. `--resume` rejects AdamW state, an old checkpoint without optimizer metadata, a checkpoint from another experiment, and any config change.
+[to be run] 14. After an interruption, `--resume` matches an uninterrupted run in the final parameters, optimizer state, and step count.
+[to be run] 15. `--eval_only` and `--compare_three_way` touch Charlotte only when called explicitly. A complete reference mask is scored. No reference mask, and no unconverted `masks/test`, produces visualizations only and `metrics=None`. A partial set, or unconverted raw `masks/test`, is an immediate error.
+[to be run] 16. The three-way comparison (B / B-continued / F) uses one Charlotte list, checks that `init_checkpoint_sha256` matches, and writes paired differences and the mean and standard deviation. A missing group is `"missing"`.
+[to be run] 17. On the target TPU: a 20-step smoke test, overfit on 4–8 images, and formal training plus final evaluation for seeds 42, 43, and 44.
 
-【在目标机器上运行契约验收测试的命令】
-在工程根目录下执行以下内联测试脚本（使用临时目录和轻量替身模型验证上述全部负向拦截与恢复一致性契约）：
+Run this contract check from the project root. It uses a temporary directory and a small stand-in model.
 ```bash
 python - << 'EOF'
 import csv, hashlib, json, tempfile
@@ -515,7 +390,7 @@ with tempfile.TemporaryDirectory() as tmp:
         )
         torch.save(b_state, b_ckpt_path)
 
-        # 1. Verify smoke run does NOT access Charlotte and completes 20 steps
+        # 1. A smoke run must not touch Charlotte and must finish 20 steps.
         out_f = tmp / "work_f"
         base_cli = ["--vegas_root", str(vegas), "--nc_root", str(nc), "--init_checkpoint", str(b_ckpt_path),
                     "--work_dir", str(out_f), "--device", "cpu", "--seed", "42", "--batch_size", "2",
@@ -523,7 +398,7 @@ with tempfile.TemporaryDirectory() as tmp:
         res = exp_f.main(base_cli + ["--smoke_test"])
         assert res["nc_charlotte_protocol2_metrics"] is None
 
-        # 2. Verify continuous vs interrupted --resume exact equivalence
+        # 2. An uninterrupted run and a resumed run must match.
         out_cont, out_res = tmp / "cont", tmp / "res"
         short_cli = ["--vegas_root", str(vegas), "--nc_root", str(nc), "--init_checkpoint", str(b_ckpt_path),
                      "--device", "cpu", "--seed", "42", "--batch_size", "2", "--img_size", "32",

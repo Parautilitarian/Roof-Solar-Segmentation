@@ -1,0 +1,150 @@
+{
+  "experiment": "G",
+  "protocol": 3,
+  "seed": 42,
+  "mode": "formal",
+  "source": "B",
+  "target_domain": "CT",
+  "label_budget": 5,
+  "label_sampling": "stratified",
+  "label_chips": [
+    "CT_015750_sw.png",
+    "CT_870630_ne.png",
+    "CT_885645_se.png",
+    "CT_960845_se.png",
+    "CT_965765_nw.png"
+  ],
+  "final_iter": 1000,
+  "selection": "ema_last_step",
+  "evaluated_domains": [
+    "CT"
+  ],
+  "test_pv_iou": {
+    "CT": 0.3175693174965358
+  },
+  "config": {
+    "ca_root": "/mnt/group/roof_solar/data/processed/CA",
+    "ct_root": "/mnt/group/roof_solar/data/processed/CT",
+    "ny_root": "/mnt/group/roof_solar/data/processed/NY",
+    "split_json": null,
+    "label_ratio": 0.2,
+    "work_dir": "/mnt/group/roof_solar/results/formal_v3.2_final/finetune_v3.1/G_B_CT_k5",
+    "device": "tpu",
+    "seed": 42,
+    "max_iters": 1000,
+    "val_interval": 200,
+    "batch_size": 4,
+    "img_size": 512,
+    "base_channels": 64,
+    "lr": 0.01,
+    "ema_decay": 0.99,
+    "fg_crop_prob": 0.5,
+    "overfit_count": 4,
+    "resume": null,
+    "num_workers": 8,
+    "eval_workers": 8,
+    "cache_dir": "/home/yachen_he/npy_cache",
+    "log_interval": 20,
+    "tile_batch": 32,
+    "aux_eval": "final",
+    "smoke_test": false,
+    "overfit_test": false,
+    "tuning_run": false,
+    "momentum": 0.9,
+    "weight_decay": 0.0001,
+    "nesterov": false,
+    "warmup_iters": 0,
+    "warmup_start_factor": 0.1,
+    "grad_clip_norm": 0.0,
+    "norm_type": "GN",
+    "gn_groups": 32,
+    "loss_type": "ce",
+    "dice_weight": 1.0,
+    "ce_class_weights": null,
+    "source": "B",
+    "target_domain": "CT",
+    "label_budget": 5,
+    "label_sampling": "stratified",
+    "mode": "formal",
+    "experiment": "G",
+    "method": "target_label_finetune",
+    "data_signature": {
+      "split.csv": "5b7c04ddd813cb8b161ad347b1a2bed25689bc978b738238fab1fe1824add72f",
+      "pv_dataset.json": "af387b098ac78f2675212cd04c244fc93f3706a0b189fda604b29b01396cf1f2",
+      "stats.json": "d3de0b17379a4d752f69e1e53069a5380dacdb25f5b4fc1cb7eaafb8561dbc49",
+      "metadata.jsonl": "dbe86d8cd4e740be618856e8f0fa6ee5dc93b0976b0f6fb1f75b699ceaabab62",
+      "semi_splits.json": "8c7f512421560131e18c3dcc5b286c91cb36868e06f20c60b2f024d6187346e6"
+    },
+    "split_sha256": "8c7f512421560131e18c3dcc5b286c91cb36868e06f20c60b2f024d6187346e6",
+    "architecture": "mmseg_1.2.2_unet_fcn_gn32_aux0.4",
+    "evaluation": "full_image_sliding_window_tile512_stride256_threshold0.5",
+    "optimizer_config": {
+      "name": "SGD",
+      "lr": 0.01,
+      "momentum": 0.9,
+      "dampening": 0.0,
+      "weight_decay": 0.0001,
+      "nesterov": false,
+      "foreach": false
+    },
+    "scheduler_config": {
+      "max_iters": 1000,
+      "name": "polynomial",
+      "power": 0.9,
+      "warmup_iters": 0,
+      "warmup_start_factor": 0.1,
+      "warmup_type": "linear",
+      "per_step": true
+    },
+    "training_spec": "v3.2-ca-ct-ny",
+    "v2_training": {
+      "training_spec": "v3.2-ca-ct-ny",
+      "norm_type": "GN",
+      "gn_groups": 32,
+      "loss": {
+        "type": "ce",
+        "dice_weight": 0.0,
+        "dice": null,
+        "ce_class_weights": null,
+        "aux_weight": 0.4
+      },
+      "grad_clip_norm": null
+    },
+    "test_access": "none during training; evaluated once after the last step",
+    "protocol": 3,
+    "selection": {
+      "main": "ema_last_step",
+      "aux": "raw_last_step"
+    },
+    "label_chips": [
+      "CT_015750_sw.png",
+      "CT_870630_ne.png",
+      "CT_885645_se.png",
+      "CT_960845_se.png",
+      "CT_965765_nw.png"
+    ],
+    "label_subset": {
+      "n_pv_tiles": 4,
+      "n_empty_tiles": 1,
+      "pool_pv": 45,
+      "pool_empty": 9
+    },
+    "train_labeled": 5,
+    "target_data_signature": {
+      "CT": {
+        "split.csv": "a32cde05c18dce2e547b4ebb28ca2da0f67e3bc5b7592901101c141625d25ceb",
+        "pv_dataset.json": "8852c8a99714c5f336b1d70b26c225f071d6d5f2eb4bd433791d4eb2bf618c16",
+        "stats.json": "a1f93ea3782aefdd04cd96d1867731cdb23490cd1291257f35f925fdb6ef581b",
+        "metadata.jsonl": "93b162a73225d13bff72e0e60149472885874e7bb180bfe573d4d4462f908903",
+        "adaptation_images.json": "299ad54a8e992b95e5c4417de2b11d3bf697b9db2572da7076dbc27748a3468c",
+        "test_samples.json": "dc389d4fb61918aa1b470e87b50df009fd214a2cd0a99d2f3e5240718e699f1b"
+      }
+    },
+    "labeled_stream_seed": 8042,
+    "source_checkpoint": "exp_B/seed_42/formal/best_model.pth",
+    "source_checkpoint_sha256": "d0254446fd7fce267ac346c8ce91ba439dc6952c520ed5f244204950774c2923",
+    "source_selected_model": "teacher",
+    "source_iter": 4000,
+    "source_split_sha256": "8c7f512421560131e18c3dcc5b286c91cb36868e06f20c60b2f024d6187346e6"
+  }
+}

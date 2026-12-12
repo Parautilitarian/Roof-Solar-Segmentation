@@ -78,7 +78,7 @@
     {
       "file": "exp_A_supervised_fewshot.ipynb",
       "source": "experiments_BC_final/experiments_BC/exp_A_supervised_fewshot.ipynb",
-      "sha256": "028c4cd7d4ec87ff77e8fe5226c4b9bd9127c3a3139653f716c9469cf86f8935"
+      "sha256": "add1e32b3d139f097dd63d143c8944f3054cc1fbf051d1150023fdfb182ade44"
     },
     {
       "file": "tests/test_pipeline.py",
@@ -106,44 +106,44 @@
       "sha256": "92640b728905c7e687ea30aacbaae19385ad9d5c9ba9f0634d7f11471e40f8a0"
     },
     {
-      "file": "docs/ABC/README_使用说明.txt",
-      "source": "experiments_BC_final/experiments_BC/README_使用说明.txt",
-      "sha256": "ca58944c070456ef105231021e2b70bb2ccea6de5b463d3e6bcbadf6b31d3ba9"
+      "file": "docs/ABC/README_usage.txt",
+      "source": "experiments_BC_final/experiments_BC/README_usage.txt",
+      "sha256": "43d2d60d4d65890457d12f7e3e4b63f6c1d5c6a5ca6aebb1b41f892dc4f21cbc"
     },
     {
       "file": "docs/ABC/REPAIR_GUIDE.txt",
       "source": "experiments_BC_final/experiments_BC/REPAIR_GUIDE.txt",
-      "sha256": "03ac6bbb760193dab10e0f14be66a9deaa7a5799b2699b80bd34b2d963684a1a"
+      "sha256": "e2ffd9574b31d2683154a9307f47153b17fde0ffa3e8b7c606cb166a1da8d7cd"
     },
     {
       "file": "docs/ABC/VALIDATION.txt",
       "source": "experiments_BC_final/experiments_BC/VALIDATION.txt",
-      "sha256": "326f4e93020e9ad0d01000ea1d48962853b1443385d81052217121c23e7afe11"
+      "sha256": "2d1f6f84337ba99d0bb0d13352f0cc4b3bd857864ddb68b97db7c04679e1b53a"
     },
     {
       "file": "docs/DE/README_VM_SMOKE.txt",
       "source": "experiments_DE_smoke/README_VM_SMOKE.txt",
-      "sha256": "56bcba7b8a33b08e862cf32db2dd522207c28ba366b32bfaadb9b32489b8219a"
+      "sha256": "dbdd869ea45fdee85052906ede604514f21c175eb2ecc2809bedd2a89d8441f8"
     },
     {
       "file": "docs/DE/REPAIR_GUIDE_DE.txt",
       "source": "experiments_DE_smoke/REPAIR_GUIDE_DE.txt",
-      "sha256": "4d82d58c5bab03dfe873c41e128e35f6842abb0214c765aa4c6ec089636b992b"
+      "sha256": "fef5fa17dafd5779343da0dd685d3ee59fb3eca2fce851fb6f9c0254c60384e0"
     },
     {
       "file": "docs/F/README_VM_SMOKE.txt",
       "source": "experiments_F_smoke/README_VM_SMOKE.txt",
-      "sha256": "e8ab6e391f0e777be69766588be593a36d56852343c9346dfadce8e4f74ea500"
+      "sha256": "3a2fdffe55dc25b8d3e7dcc2dce96db085683b54d05c189e9f5c4adb2400176f"
     },
     {
       "file": "docs/F/REPAIR_GUIDE_F_API_REFERENCE.txt",
       "source": "experiments_F_smoke/REPAIR_GUIDE_F_API_REFERENCE.txt",
-      "sha256": "a48143b36c54ea9cf41d932b79aa31a8d19ad04e7ce8e1ea300301af31360305"
+      "sha256": "1fa6910c53e4b85f502101f0c158be5a1c515855d0551808be954e87b50dd4f3"
     },
     {
-      "file": "docs/最终实验方案_U-Net半监督与NC跨域评估.txt",
-      "source": "最终实验方案_U-Net半监督与NC跨域评估.txt",
-      "sha256": "1c64143460cf954d7004ed353fa766dc4238c8e953fa98a7f0f28c653fe5aa76"
+      "file": "docs/Final_Experimental_Plan_UNet_SemiSupervised_NC.txt",
+      "source": "Final_Experimental_Plan_UNet_SemiSupervised_NC.txt",
+      "sha256": "b44f4e15ca0bb5aaa9300db5bad1bb009391822878251aa673d28af6bcd0d311"
     },
     {
       "file": "docs/Final_Experimental_Plan_UNet_SemiSupervised_and_NC_CrossDomain_Evaluation.txt",

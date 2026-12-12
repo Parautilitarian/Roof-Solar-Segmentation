@@ -1,0 +1,65 @@
+{
+  "source": "B",
+  "ft_domain": "CT",
+  "label_budget": 10,
+  "seed": 42,
+  "domain": "CA",
+  "checkpoint_sha256": "d7acdff39630f52a9f96f3b7a5ab6d1ce442b02549a4b68ff8b998145e89bb59",
+  "settings": {
+    "tile": 512,
+    "stride": 256,
+    "threshold": 0.5,
+    "coverage": 0.5,
+    "size_bins": [
+      161.0,
+      305.3333333333321
+    ],
+    "max_eval_images": 0
+  },
+  "data_signature": {
+    "split.csv": "5b7c04ddd813cb8b161ad347b1a2bed25689bc978b738238fab1fe1824add72f",
+    "pv_dataset.json": "af387b098ac78f2675212cd04c244fc93f3706a0b189fda604b29b01396cf1f2",
+    "stats.json": "d3de0b17379a4d752f69e1e53069a5380dacdb25f5b4fc1cb7eaafb8561dbc49",
+    "metadata.jsonl": "dbe86d8cd4e740be618856e8f0fa6ee5dc93b0976b0f6fb1f75b699ceaabab62",
+    "semi_splits.json": "8c7f512421560131e18c3dcc5b286c91cb36868e06f20c60b2f024d6187346e6"
+  },
+  "metrics": {
+    "pv_iou": 0.2380576353875569,
+    "pv_dice": 0.38456632160430276,
+    "pv_f1": 0.38456632160430276,
+    "pv_precision": 0.342336094459493,
+    "pv_recall": 0.43868163517317904,
+    "miou": 0.6184256563952818,
+    "tp": 696998,
+    "fp": 1339007,
+    "fn": 891849,
+    "tn": 1847072146,
+    "samples": 76,
+    "array_recall": 0.28031634446397186,
+    "array_precision": 0.06045648543329003,
+    "array_recall_by_size": {
+      "small": 0.17027417027417027,
+      "medium": 0.11814345991561181,
+      "large": 0.41839495040577096
+    },
+    "array_counts": {
+      "n_ref": 2276,
+      "n_ref_detected": 638,
+      "n_pred": 26945,
+      "n_pred_correct": 1629,
+      "n_ref_by_bin": [
+        693,
+        474,
+        1109
+      ],
+      "detected_by_bin": [
+        118,
+        56,
+        464
+      ]
+    },
+    "empty_reference_images": 0,
+    "empty_reference_correct": 0
+  },
+  "seconds": 463.1
+}

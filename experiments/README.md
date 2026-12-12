@@ -1,95 +1,99 @@
-# v3.1：CA 光伏分割与 CT／NY 跨域评估
+# v3.1: California PV segmentation and CT/NY cross-domain evaluation
 
-本目录是仓库里的训练包，路径为 `experiments/`。在本目录下运行下面的脚本；默认数据路径是 `../data/processed`。
+This directory is the training package. Run the scripts below from here. The default data path is `../data/processed`.
 
-本目录按《最终实验方案_U-Net半监督与CT_NY跨域评估_修订稿.txt》（副本见 `docs/`）修改 v3。修改前的 v3 打包在项目根目录 `experiments_A_to_F_complete_v3_backup_before_v3.1.zip`。模型仍是原生 MMSegmentation U-Net + FCNHead，SGD 等优化器设置与方案一致。
+v3 was revised to follow `docs/Final_Experimental_Plan_UNet_SemiSupervised_CT_NY_Revised.txt`. The previous v3 package was archived at the project root as `experiments_A_to_F_complete_v3_backup_before_v3.1.zip`. The model is still the native MMSegmentation U-Net plus FCNHead, and the SGD settings follow the plan.
 
-## 与 v3 相比的主要变化
+## Changes from v3
 
-| 方面 | v3.1 做法 |
+| Area | v3.1 |
 | --- | --- |
-| 训练与测试分离 | 训练脚本只读 CA train/val（F、B-BN 另读 CT/NY adapt 图片），不打开任何测试集和目标域 mask。所有设置固定后，`evaluate_final.py` 一次性评估 CA test、CT test、NY test |
-| 选模口径 | A、C、E 维护同系数 EMA 权重副本，EMA 为主口径、原始权重为辅助；B、D 以 Teacher 为主、Student 为辅助；A 至 E 用 CA val 最佳。B-continued 与 F 主口径为最后一步 Teacher，CA val 最佳为次要口径 |
-| 初始化 | 同种子下 A、B、E 初始权重相同；C 的非编码器参数与 A 相同；D 的非编码器参数与 B 相同 |
-| 类别不平衡 | `--fg_crop_prob`：有标签分支按概率以光伏像素为中心裁剪（0 即均匀裁剪）；无标签分支和 SimCLR 一律均匀裁剪，不按 mask 选位置。监督损失可选 `ce`、`ce_dice`、类别权重 |
-| 过拟合检查 | 取 L 中含光伏的前 4 张，裁块以离光伏质心最近的光伏像素为中心（原中心裁块在种子 42、43 下光伏像素为 0） |
-| 新对照 | `exp_B_bn_adapt.py`（B-BN）：B 的 Teacher 不更新参数，只在 CT/NY adapt 上重估 BN 统计量；`exp_F_ct_ny_uda.py --target_domains CT|NY` 为可选的 F-CT、F-NY |
-| 标签比例 | `--label_ratio`；`make_nested_splits.py` 生成嵌套的 10%、5% 划分（5% ⊂ 10% ⊂ 20%），不改动数据目录 |
-| 调参 | `run_tuning_v3.sh`：只用 CA val 和种子 42；共享参数在 A 上定，Mean Teacher 参数在 B 上定，SimCLR 参数在 C 上定；`analysis/summarize_tuning.py` 记录候选范围与次数，并给出 A 与 E 的差距 |
-| 指标与统计 | 像素指标按全测试集汇总；阵列级检出率（8 连通，覆盖 ≥50%，按 CA train 面积三分位分小中大）；空 mask 单独统计；CA test 分城市；CT/NY 等权宏平均；空间块自助法 1000 次的置信区间与同种子配对差值 |
-| 可视化 | 典型样本在任何预测之前按固定种子选定；失败案例按 B（种子 42）的漏检、误检面积选窗口；整图缩略图加 512 像素原分辨率窗口，同一窗口并排比较 A、B、E 和 B、B-continued、B-BN、F |
+| Train/test separation | Training scripts read only CA train/val (F and B-BN also read CT/NY adapt images). They never open a test set or a target-domain mask. After every setting is fixed, `evaluate_final.py` evaluates CA test, CT test, and NY test once. |
+| Checkpoint rule | A, C, and E keep an EMA copy with the same decay. EMA is the main model and the raw weights are auxiliary. B and D use the Teacher as the main model and the Student as auxiliary. A through E select the best CA val checkpoint. B-continued and F use the last-step Teacher as the main model and the best CA val checkpoint as secondary. |
+| Initialization | For a given seed, A, B, and E start from the same weights. C's non-encoder parameters match A. D's non-encoder parameters match B. |
+| Class imbalance | `--fg_crop_prob`: labeled crops are centered on a PV pixel with this probability (0 is uniform cropping). Unlabeled crops and SimCLR always crop uniformly and never use the mask to choose a location. The supervised loss may be `ce`, `ce_dice`, or class-weighted cross-entropy. |
+| Overfit check | Take the first 4 labeled images that contain PV. Crops are centered on the PV pixel nearest the PV centroid. The old center crop contained zero PV pixels for seeds 42 and 43. |
+| New controls | `exp_B_bn_adapt.py` (B-BN): B's Teacher does not update parameters; it only re-estimates BN statistics on CT/NY adapt images. `exp_F_ct_ny_uda.py --target_domains CT\|NY` is the optional F-CT and F-NY ablation. |
+| Label ratio | `--label_ratio`. `make_nested_splits.py` builds nested 10% and 5% splits (5% ⊂ 10% ⊂ 20%) without changing the data directory. |
+| Tuning | `run_tuning_v3.sh` uses only CA val and seed 42. Shared settings are chosen on A, Mean Teacher settings on B, and SimCLR settings on C. `analysis/summarize_tuning.py` records the candidate ranges and counts and reports the A–E gap. |
+| Metrics | Pixel metrics are pooled over the whole test set. Array detection uses 8-connectivity and at least 50% coverage, with small/medium/large bins from the CA train area tertiles. Empty masks are counted separately. CA test is also reported by city. CT and NY have an equal-weight macro average. Confidence intervals use 1,000 spatial-block bootstrap resamples, and paired differences use the same seed. |
+| Figures | Typical tiles are chosen with a fixed seed before any prediction. Failure windows are the largest misses and false alarms of B (seed 42). Each figure shows a full-image thumbnail and a 512-pixel native window, and the same window compares A, B, E and B, B-continued, B-BN, F. |
 
-## 运行速度相关的改动（不改变结果）
+## Speed changes (results unchanged)
 
-- **DataLoader 多进程**：`NUM_WORKERS`（默认每个训练数据流 8 个）、`persistent_workers`、预取。每个样本的随机裁剪与增强只由（流种子，抽样序号）决定，所以 worker 数不影响结果。
-- **续跑不重放数据**：采样位置按步数直接算出，不再像 v3 那样把已跑过的 batch 重新解码一遍。
-- **可选 `.npy` 缓存**：设置 `CACHE_DIR` 后，第一次解码 PNG 存成未压缩数组，之后用内存映射只读裁块所需的字节。磁盘约为每张 5000×5000 影像 75 MB 加每张 mask 25 MB。
-- **批量滑窗推理**：`TILE_BATCH` 个窗口一次前向（固定形状，XLA 只编译一次），uint8 传到设备上再归一化；验证集解码由 `EVAL_WORKERS` 预取。预测规则不变（窗口 512、步长 256、阈值 0.5）。
-- **辅助口径只在最后一步评估**：原始权重和 Student 默认只在最后一步评估（`--aux_eval every` 可改为每次验证都评估），每次验证的整图推理量减半。
-- **减少主机同步**：损失和梯度范数留在设备上，每 `LOG_INTERVAL` 步（默认 20）才取回一次，同时做非有限值检查；检查失败时停止，不写检查点。标签合法性检查放在 DataLoader 进程里。
-- **数据集构造不再解码所有 mask**：只读 PNG 头；全量像素审计由 `check_processed_data.py --pixels` 单独完成。
+- **DataLoader workers:** `NUM_WORKERS` (default 8 per training stream), `persistent_workers`, and prefetch. Each sample's crop and augmentation depend only on (stream seed, sample index), so the worker count does not change results.
+- **Resume does not replay data:** the sample index is computed from the step. v3 re-decoded every finished batch.
+- **Optional `.npy` cache:** set `CACHE_DIR`. The first read stores an uncompressed array; later reads memory-map only the bytes a crop needs. A 5000×5000 image is about 75 MB and its mask about 25 MB.
+- **Batched sliding-window inference:** `TILE_BATCH` windows run in one forward (fixed shape, so XLA compiles once). uint8 is moved to the device and then normalized. `EVAL_WORKERS` prefetch validation decoding. The prediction rule is unchanged (window 512, stride 256, threshold 0.5).
+- **Auxiliary models are evaluated only at the last step:** raw weights and the Student are evaluated only at the last step by default (`--aux_eval every` evaluates them at every validation). This halves full-image inference during validation.
+- **Less host sync:** loss and gradient norm stay on device and are fetched every `LOG_INTERVAL` steps (default 20), with a non-finite check. A failed check stops the run and does not write a checkpoint. Label checks run in the DataLoader process.
+- **Dataset construction no longer decodes every mask:** it reads the PNG header. A full pixel audit is `check_processed_data.py --pixels`.
 
-## 运行
+## How to run
 
 ```bash
 python check_environment.py --device tpu
-python check_processed_data.py                       # 三个数据域的清单检查
-python check_processed_data.py --pixels --output DATA_CHECK_FULL.json   # 可选：全量像素审计
+python check_processed_data.py                       # manifest check for all three domains
+python check_processed_data.py --pixels --output DATA_CHECK_FULL.json   # optional full pixel audit
 
-# 冒烟（每个阶段 20 步，种子 42）
+# Smoke: 20 steps per stage, seed 42
 SMOKE=1 bash run_formal_v3.sh
 
-# 1) 调参：只用 CA val、种子 42；每个运行 200 步、只在最后一步验证（TUNE_ITERS，换步数要换 TUNE_ROOT），正式训练仍为 8000 步
+# 1) Tune on CA val only, seed 42. Each run is 200 steps and validates only at the last step
+#    (TUNE_ITERS; a new step count needs a new TUNE_ROOT). Formal training remains 8000 steps
+#    unless MAIN_ITERS is overridden.
 PHASE=A bash run_tuning_v3.sh
-LR=<选定> FG_CROP_PROB=<选定> LOSS_TYPE=<选定> PHASE=E_GAP bash run_tuning_v3.sh   # 据 A 与 E 的差距决定是否加 10%/5%
+LR=<chosen> FG_CROP_PROB=<chosen> LOSS_TYPE=<chosen> PHASE=E_GAP bash run_tuning_v3.sh   # add 10%/5% if the A–E gap is small
 LR=... FG_CROP_PROB=... LOSS_TYPE=... PHASE=B bash run_tuning_v3.sh
 LR=... FG_CROP_PROB=... LOSS_TYPE=... PHASE=C bash run_tuning_v3.sh
 
-# 2) 正式训练（三个种子）；中断后用同一命令续跑
+# 2) Formal training (three seeds). Rerun the same command to resume.
 LR=... FG_CROP_PROB=... LOSS_TYPE=... CONF_PV=... UNSUP_WEIGHT=... EMA_DECAY=... SIMCLR_LR=... \
 NUM_WORKERS=8 CACHE_DIR=/path/to/cache bash run_formal_v3.sh
-# 可选：LABEL_RATIO=0.1 或 0.05（换一个 RUN_ROOT）；RUN_F_ABLATIONS=1 增加 F-CT、F-NY
+# Optional: LABEL_RATIO=0.1 or 0.05 (use a new RUN_ROOT). RUN_F_ABLATIONS=1 adds F-CT and F-NY.
 
-# 3) 全部训练完成、设置固定后，一次性最终评估与统计
+# 3) After training finishes and every setting is fixed, evaluate and summarize once.
 RUN_ROOT=./work_dirs/formal_v3.1 bash run_final_eval_v3.sh
 ```
 
-归一化层默认 GroupNorm（`NORM_TYPE=GN`）：课程 TPU 上 BatchNorm 的滑动方差会变成负数，评估全为 NaN；B-BN 只在 `NORM_TYPE=BN` 时运行，GN 下自动跳过。可设置的环境变量见各脚本开头。`STAGES` 可只跑部分阶段（默认 `A B E C D BC F BBN`）。CT/NY 未就绪时，launcher 会跳过 F 和 B-BN，之后用同一命令重跑即可接上。`protocol_lock.json` 会在数据或设置改变时拒绝续跑；最终评估另有 `final_eval/eval_lock.json`，测试数据改变时拒绝继续。
+Normalization defaults to GroupNorm (`NORM_TYPE=GN`). On the course TPU, BatchNorm running variances became negative and every evaluation was NaN. B-BN runs only when `NORM_TYPE=BN` and is skipped under GroupNorm. Environment variables are listed at the top of each script. `STAGES` selects a subset (default `A B E C D BC F BBN`). If CT/NY are not ready, the launcher skips F and B-BN; rerun the same command later to continue. `protocol_lock.json` refuses to resume when the data or settings change. Final evaluation has its own `final_eval/eval_lock.json` and refuses to continue when the test data change.
 
-## 可选：协议 3（实验 G，目标域少量标签微调）
+The released formal run did not use the script defaults. It used learning rate 0.01, momentum 0.9, foreground-crop probability 0.5, and 4000 steps. See the repository `README.md`.
 
-不在 `run_formal_v3.sh` 里，是否运行由你决定；结果单独报告，不与协议 1、2 混在一起。设计见方案六"协议 3"。
+## Optional: Protocol 3 (experiment G, few-label target fine-tuning)
+
+This is not part of `run_formal_v3.sh`. Run it only if you choose to, and report it separately from protocols 1 and 2. The design is section 6, "Protocol 3," of the revised plan.
 
 ```bash
-# 前提：正式训练完成；要得到"微调前后"的差值，先运行 run_final_eval_v3.sh
-RUN_ROOT=./work_dirs/formal_v3.1 bash run_finetune_v3.sh          # 默认 1000 步
-FT_ITERS=2000 FT_ROOT=./work_dirs/formal_v3.1/finetune_2000 bash run_finetune_v3.sh   # 改步数要换 FT_ROOT
-SMOKE=1 RUN_ROOT=<冒烟正式目录> bash run_finetune_v3.sh            # 冒烟：20 步，每个测试集评估 2 张
-FT_STEPS=stats RUN_ROOT=./work_dirs/formal_v3.1 bash run_finetune_v3.sh   # 只重做统计
+# Prerequisite: formal training is finished. For before/after differences, run run_final_eval_v3.sh first.
+RUN_ROOT=./work_dirs/formal_v3.1 bash run_finetune_v3.sh          # default 1000 steps
+FT_ITERS=2000 FT_ROOT=./work_dirs/formal_v3.1/finetune_2000 bash run_finetune_v3.sh   # a new step count needs a new FT_ROOT
+SMOKE=1 RUN_ROOT=<smoke formal directory> bash run_finetune_v3.sh            # smoke: 20 steps, 2 images per test set
+FT_STEPS=stats RUN_ROOT=./work_dirs/formal_v3.1 bash run_finetune_v3.sh   # statistics only
 ```
 
-- `exp_G_target_finetune.py`：一次调用完成一个微调运行。读取 `RUN_ROOT` 中该起点的主口径模型（A、C、E、B、D 为 `best_model.pth`，B-continued、F 为 `final_model.pth`；scratch 为随机初始化），用固定的 k 张 adapt 标注图块微调，最后一步的 EMA 权重在测试集上评估。
-- `run_finetune_v3.sh`：所有起点 10 张，B 与 scratch 另做 5、10、20 张；CT、NY 分别微调。主要开关：`FT_ITERS`、`FT_SOURCES`、`FT_MAIN_BUDGET`、`FT_CURVE_SOURCES`、`FT_CURVE_BUDGETS`、`FT_SAMPLING`（stratified 或 pv_only）、`FT_EVAL_CA`、`FT_EVAL_OTHER`。学习率等默认沿用正式实验 A 的 `run_config.json`。
-- `analysis/compute_finetune_statistics.py`：微调前后对比、起点之间的差及其变化、标签量曲线、CT/NY 宏平均，置信区间与正式统计用同一套重采样单位。
-- 输出在 `<RUN_ROOT>/finetune_v3.1/`：`G_<起点>_<CT|NY>_k<张数>/seed_*/formal/`（`final_model.pth`、`per_image/`、`metrics/`）、`target_label_subsets.json`（实际使用的标注图块）、`analysis/`（`overview.csv`、`summary.csv`、`comparisons.csv`、`ct_ny_macro.csv`、`per_seed.csv`、`statistics.json`）。
+- `exp_G_target_finetune.py` runs one fine-tune. It loads the main checkpoint from `RUN_ROOT` (A, C, E, B, and D use `best_model.pth`; B-continued and F use `final_model.pth`; scratch is a random initialization), fine-tunes on a fixed set of k labeled adapt tiles, and evaluates the last-step EMA weights.
+- `run_finetune_v3.sh` uses 10 tiles for every source. B and scratch also use 5, 10, and 20. CT and NY are fine-tuned separately. Switches: `FT_ITERS`, `FT_SOURCES`, `FT_MAIN_BUDGET`, `FT_CURVE_SOURCES`, `FT_CURVE_BUDGETS`, `FT_SAMPLING` (`stratified` or `pv_only`), `FT_EVAL_CA`, `FT_EVAL_OTHER`. Learning rate and related settings default to formal experiment A's `run_config.json`.
+- `analysis/compute_finetune_statistics.py` compares before and after, differences between sources and how those differences change, the label-budget curve, and the CT/NY macro average. Confidence intervals use the same resampling units as the formal statistics.
+- Output is `<RUN_ROOT>/finetune_v3.1/`: `G_<source>_<CT|NY>_k<count>/seed_*/formal/` (`final_model.pth`, `per_image/`, `metrics/`), `target_label_subsets.json` (the tiles actually used), and `analysis/` (`overview.csv`, `summary.csv`, `comparisons.csv`, `ct_ny_macro.csv`, `per_seed.csv`, `statistics.json`).
 
-## 输出
+## Outputs
 
-- 训练：`<RUN_ROOT>/exp_*/seed_*/formal/`，包含 `best_model.pth`（主口径选模）、`final_model.pth`（最后一步，主口径加辅助口径权重）、`latest_model.pth`（续跑用）、`history.jsonl`（CA val）、`train_log.jsonl`；F 另有 `target_history.jsonl`（每步的域、无监督损失、伪标签有效比例、光伏比例、累计图片数）。
-- 最终评估：`<RUN_ROOT>/final_eval/`，包含 `per_image/`、`metrics/`、`vis_selection.json`、`figures/`。
-- 统计：`<RUN_ROOT>/analysis/`，包含 `summary.csv`、`per_seed.csv`、`comparisons.csv`、`ca_by_city.csv`、`ct_ny_macro.csv`、`statistics.json`。
+- Training: `<RUN_ROOT>/exp_*/seed_*/formal/`, including `best_model.pth` (main selection), `final_model.pth` (last step, main and auxiliary weights), `latest_model.pth` (resume), `history.jsonl` (CA val), and `train_log.jsonl`. F also writes `target_history.jsonl` (domain, unsupervised loss, valid pseudo-label fraction, PV fraction, and image count at each step).
+- Final evaluation: `<RUN_ROOT>/final_eval/`, including `per_image/`, `metrics/`, `vis_selection.json`, and `figures/`.
+- Statistics: `<RUN_ROOT>/analysis/`, including `summary.csv`, `per_seed.csv`, `comparisons.csv`, `ca_by_city.csv`, `ct_ny_macro.csv`, and `statistics.json`.
 
-## 当前数据（2026-12-07 检查，见 `DATA_CHECK.json`）
+## Data checked on 2026-12-07 (see `DATA_CHECK.json`)
 
-| 域 | 样本数 | 说明 |
+| Domain | Counts | Notes |
 | --- | --- | --- |
-| CA | train 300、val 87、test 76 | 按城市的划分（方案三.2）；种子 42/43/44 均为 L 60、U 240 |
-| CT | adapt 54、test 30 | 原 train 57 张中 3 张被 50 m 隔离规则剔除 |
-| NY | adapt 297、test 336 | 西半为 adapt、东半为 test，降采样到 0.3048 m |
+| CA | train 300, val 87, test 76 | City split (plan section 3.2). Seeds 42/43/44 each have L 60 and U 240. |
+| CT | adapt 54, test 30 | 3 of the original 57 train tiles were removed by the 50 m buffer. |
+| NY | adapt 297, test 336 | West half is adapt, east half is test, downsampled to 0.3048 m. |
 
-## 验证情况
+## What was checked here
 
-- 这里的环境没有 torch，也没有 MMSegmentation，所以**训练与评估代码没有在这里实际运行**。
-- `tests/test_v31_nontorch.py`（10 项）已在真实 CA/CT 数据上通过：可续跑采样、裁剪与几何对齐、含光伏的过拟合裁块、缓存读取、阵列统计、窗口选择、嵌套划分、统计脚本。
-- `tests/test_v3.py` 用合成数据和 TinyModel 覆盖所有训练阶段、"训练不打开测试文件"、F 中断续跑的逐位一致、EMA 公式、弱强视图像素对齐、阈值、最终评估与统计，需要在装有 torch 的机器上运行：`python -m unittest discover -s tests -v`。
-- 静态检查：全部文件可编译；未定义名称、模块属性和 import 名称的交叉检查均通过。
+- This environment has neither torch nor MMSegmentation, so the training and evaluation code was not executed here.
+- `tests/test_v31_nontorch.py` (10 tests) passed on real CA/CT data: resumable sampling, crop and geometry alignment, PV-centered overfit crops, cache reads, array statistics, window selection, nested splits, and the statistics script.
+- `tests/test_v3.py` covers every training stage on synthetic data and a TinyModel, including "training does not open test files," bit-exact resume of F, the EMA formula, weak/strong view alignment, thresholds, and final evaluation. It needs torch: `python -m unittest discover -s tests -v`.
+- Static checks: every file compiles, and a cross-check of undefined names, module attributes, and import names passed.

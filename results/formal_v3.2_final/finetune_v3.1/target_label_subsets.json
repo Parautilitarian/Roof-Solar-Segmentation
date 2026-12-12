@@ -1,0 +1,156 @@
+{
+  "version": "v3.1-protocol3-target-labels",
+  "rule": "adapt tiles only; PV and empty-mask pools by metadata fg_pixels, each shuffled with SeedSequence([seed, domain_index, 3]); first n_pv PV + first n_empty empty tiles; stratified: n_empty = round(budget * empty share); nested across budgets",
+  "domains": {
+    "CT": {
+      "data_signature": {
+        "split.csv": "a32cde05c18dce2e547b4ebb28ca2da0f67e3bc5b7592901101c141625d25ceb",
+        "pv_dataset.json": "8852c8a99714c5f336b1d70b26c225f071d6d5f2eb4bd433791d4eb2bf618c16",
+        "stats.json": "a1f93ea3782aefdd04cd96d1867731cdb23490cd1291257f35f925fdb6ef581b",
+        "metadata.jsonl": "93b162a73225d13bff72e0e60149472885874e7bb180bfe573d4d4462f908903",
+        "adaptation_images.json": "299ad54a8e992b95e5c4417de2b11d3bf697b9db2572da7076dbc27748a3468c",
+        "test_samples.json": "dc389d4fb61918aa1b470e87b50df009fd214a2cd0a99d2f3e5240718e699f1b"
+      },
+      "subsets": {
+        "stratified": {
+          "42": {
+            "10": {
+              "chips": [
+                "CT_015750_sw.png",
+                "CT_040850_nw.png",
+                "CT_855610_ne.png",
+                "CT_870630_ne.png",
+                "CT_885645_se.png",
+                "CT_910795_ne.png",
+                "CT_960845_se.png",
+                "CT_965765_nw.png",
+                "CT_975745_sw.png",
+                "CT_980760_sw.png"
+              ],
+              "n_pv_tiles": 8,
+              "n_empty_tiles": 2,
+              "pool_pv": 45,
+              "pool_empty": 9
+            },
+            "5": {
+              "chips": [
+                "CT_015750_sw.png",
+                "CT_870630_ne.png",
+                "CT_885645_se.png",
+                "CT_960845_se.png",
+                "CT_965765_nw.png"
+              ],
+              "n_pv_tiles": 4,
+              "n_empty_tiles": 1,
+              "pool_pv": 45,
+              "pool_empty": 9
+            },
+            "20": {
+              "chips": [
+                "CT_000800_ne.png",
+                "CT_005680_sw.png",
+                "CT_015750_sw.png",
+                "CT_040850_nw.png",
+                "CT_050885_ne.png",
+                "CT_070870_nw.png",
+                "CT_075860_sw.png",
+                "CT_080680_sw.png",
+                "CT_825680_nw.png",
+                "CT_855610_ne.png",
+                "CT_860620_sw.png",
+                "CT_870630_ne.png",
+                "CT_875790_ne.png",
+                "CT_885645_se.png",
+                "CT_910795_ne.png",
+                "CT_960660_se.png",
+                "CT_960845_se.png",
+                "CT_965765_nw.png",
+                "CT_975745_sw.png",
+                "CT_980760_sw.png"
+              ],
+              "n_pv_tiles": 17,
+              "n_empty_tiles": 3,
+              "pool_pv": 45,
+              "pool_empty": 9
+            }
+          }
+        }
+      }
+    },
+    "NY": {
+      "data_signature": {
+        "split.csv": "44583975e3742679979ce4258c5887a1ba5655845e1b6575e7ab820a20fec299",
+        "pv_dataset.json": "b6d060d3ff67a5f7b8a552f8274162556f15863a0bb8e82b8c9fc32305ebac8f",
+        "stats.json": "526114d9466dc36678a86ceb5b9b2292e55425aca273a8cab32528e9ff10fa82",
+        "metadata.jsonl": "f477b80091ed9d519c22a8d5f7837ee1dc455043c321342d4c86fe75dde2936e",
+        "adaptation_images.json": "4313e8313796733f23bb0bb0f79fef862374a804a558c79d91673e601622f4c0",
+        "test_samples.json": "7b34727ce9957c5a6a5d39e67449ef3506053d231fc271db27dbb818aa126324"
+      },
+      "subsets": {
+        "stratified": {
+          "42": {
+            "10": {
+              "chips": [
+                "NY_002137.png",
+                "NY_010140.png",
+                "NY_010187.png",
+                "NY_010222.png",
+                "NY_015217.png",
+                "NY_025182.png",
+                "NY_025195.png",
+                "NY_025222.png",
+                "NY_027222.png",
+                "NY_030230.png"
+              ],
+              "n_pv_tiles": 6,
+              "n_empty_tiles": 4,
+              "pool_pv": 191,
+              "pool_empty": 106
+            },
+            "5": {
+              "chips": [
+                "NY_010140.png",
+                "NY_010187.png",
+                "NY_015217.png",
+                "NY_025195.png",
+                "NY_025222.png"
+              ],
+              "n_pv_tiles": 3,
+              "n_empty_tiles": 2,
+              "pool_pv": 191,
+              "pool_empty": 106
+            },
+            "20": {
+              "chips": [
+                "NY_002137.png",
+                "NY_002220.png",
+                "NY_002222.png",
+                "NY_010140.png",
+                "NY_010187.png",
+                "NY_010222.png",
+                "NY_015217.png",
+                "NY_025182.png",
+                "NY_025195.png",
+                "NY_025215.png",
+                "NY_025222.png",
+                "NY_027180.png",
+                "NY_027185.png",
+                "NY_027202.png",
+                "NY_027212.png",
+                "NY_027222.png",
+                "NY_030170.png",
+                "NY_030212.png",
+                "NY_030230.png",
+                "NY_995212.png"
+              ],
+              "n_pv_tiles": 13,
+              "n_empty_tiles": 7,
+              "pool_pv": 191,
+              "pool_empty": 106
+            }
+          }
+        }
+      }
+    }
+  }
+}

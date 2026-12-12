@@ -1,0 +1,167 @@
+Final experimental plan: U-Net roof segmentation, semi-supervised learning, and NC cross-domain evaluation
+
+1. Research questions
+Train a building/roof-proxy segmentation model on SpaceNet Vegas and study:
+1. When labels are limited, does semi-supervised learning beat supervised learning on a small labeled set?
+2. Does SimCLR self-supervised pretraining improve segmentation further?
+3. How well does a model trained on Vegas generalize to unseen areas of North Carolina?
+4. After domain adaptation on unlabeled NC training images, does the NC holdout improve?
+Labels are building footprints, a proxy for roofs. This experiment is not solar-panel recognition and is not a precise roof-boundary annotation.
+
+2. Model and method
+Main model: U-Net.
+The first round uses the native MMSegmentation U-Net plus FCNHead.
+Semi-supervision: Mean Teacher. The Student is updated by gradients. The Teacher is an exponential moving average (EMA) of the Student parameters.
+Optional extension: SimCLR pretrains the U-Net downsampling encoder, then the weights move into a U-Net of the same structure. ResNet-50 weights cannot be loaded into the native U-Net.
+A comparison with the repository's original DeepLabV3+ ResNet-50 plan would use a separate U-Net with a ResNet-50 encoder, with the encoder definition held fixed. That extension is not mixed into the native U-Net group.
+
+3. Splits and labels
+1. Vegas root: data/processed/spacenet_vegas.
+   Keep the existing images/{train,val,test}, masks/{train,val,test}, split.csv, and stats.json.
+   The repository README records a development subset of about 120 images, with train/val/test 91/20/9. Use the counts from a local check.
+2. Keep the original geographic split, then split inside Vegas train with a fixed seed:
+   L: 20% labeled images. U: the other 80%, unlabeled.
+   The U branch must not read masks. Save the split list and reuse it for every experiment.
+   After the first round works, lower label ratios can be added. Use at least 3 seeds to look at stability.
+3. Raw masks are background 0 and building 255. Keep the original files and write masks_mmseg/:
+   background 0, building 1; reduce_zero_label=False, num_classes=2.
+   255 is used only for padding, low-confidence pseudo-labels, or other pixels that must be ignored.
+4. NC root: data/processed/nc. Check the local files against split.csv first.
+   The original design: Raleigh is the training portion, Durham is the validation portion, and Charlotte is the final holdout.
+   Check cities and spatial overlap before use. Do not randomly mix images from every city.
+5. If NC masks were produced by prepare_nc.py, they can be hidden during training and used at evaluation.
+   The unlabeled NC training branch does not read masks. "Training does not use labels" is not the same statement as "the data have no labels."
+
+4. Experiment groups
+Matched comparisons share the architecture, the label split, the segmentation budget, and the evaluation code.
+
+A: few-label supervised baseline
+   Initialization: random.
+   Training: Vegas L only, with real masks.
+   Role: the few-label baseline.
+
+B: Vegas semi-supervision
+   Initialization: the same as A.
+   Training: Vegas L + U with Mean Teacher.
+   Role: compared with A, the value of unlabeled Vegas images.
+
+C: SimCLR plus few-label supervision (extension)
+   Pretraining: Vegas train L + U images only, no labels.
+   Fine-tuning: Vegas L only, with real masks.
+   Role: compared with A, the value of self-supervised pretraining.
+
+D: SimCLR plus Vegas semi-supervision (extension)
+   Initialization: the same SimCLR encoder weights as C.
+   Training: Vegas L + U with Mean Teacher.
+   Role: compared with B and C, the value of the combination.
+
+E: full-label supervised reference
+   Initialization: the same as A.
+   Training: all of Vegas train and its real labels.
+   Role: a full-label reference. It is not guaranteed to be an upper bound.
+
+F: NC unsupervised domain adaptation
+   Initialization: B's best checkpoint on the Vegas validation set, held fixed.
+   Training: Vegas L supplies the supervised signal. NC Raleigh images supply the unlabeled signal.
+   Mean Teacher. NC masks are not used in training.
+   Role: compared with B's direct NC predictions, the value of target adaptation.
+   To control the extra compute, add B-continued: start from the same B checkpoint, continue Vegas semi-supervised training for the same number of iterations, and compare with F.
+   If the design is later extended to D, add D's adaptation and continued-training control on the same principle.
+
+5. Mean Teacher training details
+Labeled branch: the Student is trained against the real mask.
+Unlabeled branch: the Teacher's weakly augmented prediction makes pseudo-labels. The Student learns them on the strong view.
+Total loss: L_total = L_sup + lambda_u(t) * L_unsup.
+The first version of L_sup is two-class cross-entropy. CE + Dice is a later ablation with the same setup everywhere.
+L_unsup is cross-entropy on high-confidence pixels only. Low-confidence pixels are set to 255.
+lambda_u ramps up early so the model first learns a basic segmentation.
+In the first version the Teacher and Student share the geometric transform and differ only in color-augmentation strength, so pixels stay aligned.
+If a later version uses different geometry or CutMix, the pseudo-labels and the valid-pixel mask must be transformed with the image.
+The Teacher uses stop-gradient and eval mode. Normalization buffers and the EMA update must be handled explicitly.
+Record the valid pseudo-label pixel fraction, the building-pixel fraction, and the supervised and unsupervised losses, so the run does not learn only background.
+If a batch has no valid pseudo-label, the unsupervised loss returns zero and must not produce NaN.
+The threshold, EMA decay, and unsupervised loss weight are hyperparameters to be checked. They are not assumed to be optimal.
+
+6. Two NC evaluation protocols
+Protocol 1: direct cross-domain test
+   A/B/C/D/E do not use any NC image in training or SimCLR.
+   Every model selects checkpoints and hyperparameters on Vegas val only.
+   Predict on the fixed NC holdout. The main result uses Charlotte.
+   This measures generalization from Vegas to an unseen NC region.
+
+Protocol 2: NC unsupervised domain adaptation
+   F adapts without labels on NC Raleigh images only.
+   The main plan still selects on Vegas val, fixes the adaptation budget in advance, and does not tune on NC labels.
+   Charlotte images and labels do not enter training, pretraining, or model selection.
+   If Durham labels are used for tuning or selection, declare that protocol as "uses target validation labels." Do not mix it with the main plan, which uses no NC labels.
+   Both protocols are compared on the same Charlotte holdout.
+
+7. Metrics and figures
+When a reference mask exists:
+   Main metric: building-class IoU.
+   Secondary: building Dice/F1, precision, and recall. mIoU may be added. Do not report overall pixel accuracy alone.
+   Every experiment uses the same prediction rule. Do not adjust the threshold on the test set.
+   Report each seed, the mean, and the standard deviation.
+   If a confidence interval is computed, prefer resampling spatial blocks. Do not treat neighboring pixels as independent samples.
+When there is no reference mask:
+   Visualization and manual review only. Do not report a credible IoU or Dice.
+   Probability maps and model confidence are not accuracy.
+Figures:
+   Use one fixed set of NC samples. Show the image, the reference mask (if any), the predicted mask, a contour overlay, and the building probability map.
+   Show typical samples and failures. Look for missed small buildings, false alarms on roads, false alarms on parking lots, and boundary shift.
+   Test results are for the final report. Do not keep adjusting the model from them.
+
+8. Run order and acceptance
+1. Check that data exist, images and labels match one to one, sizes agree, label values are legal, and the geographic split is valid.
+2. Write 0/1 masks and a fixed L/U list. Check that unlabeled branches do not read masks.
+3. Freeze and record a compatible Python, PyTorch, CUDA, MMCV, MMEngine, and MMSegmentation environment.
+4. Run A: a 20-iteration smoke test, validation, checkpoint save and restore, and inference.
+5. Overfit check on 4–8 training images, to confirm the model can learn buildings.
+6. Run B. Check the EMA update, pixel alignment, confidence filtering, and logs.
+7. Finish A/B/E. Finish C/D if time allows.
+8. After the training and selection plan is fixed, run the direct NC cross-domain evaluation.
+9. Finish F and the continued-training control, and compare them on the same NC holdout.
+10. Collect metrics, configs, the environment, logs, and prediction figures. Do not describe a step that was not run as a verified result.
+
+Initial segmentation settings (a starting point only):
+   Crop 512×512. Start batch size at 4 and adjust for memory. First round: 4,000 iterations, validate every 200.
+   Semi-supervised training records labeled and unlabeled batch sizes and the number of images actually processed.
+   Batch size, optimizer, learning rate, and training budget are fixed after validation. Do not adjust them on a test set.
+   With a small single-device batch, check that the normalization layer is compatible. Do not assume every official multi-device config runs unchanged.
+   If memory is short, lower the batch or the crop, and change every matched experiment the same way.
+
+Optimizer requirements (updated 2026-12-03):
+   Segmentation training for A/B/C/D/E/F and B-continued uses torch.optim.SGD.
+   Current baseline: lr=0.001, momentum=0.0, dampening=0.0, weight_decay=0.0001, nesterov=False, foreach=False. Do not use AdamW, and do not use eps or betas.
+   The learning rate is polynomial per step: lr(step)=lr0*(1-(step-1)/max_iters)^0.9. There is no warmup. Each step clears gradients, backpropagates once, and updates parameters once.
+   This configuration is a stable starting point, not a verified optimum. After smoke and small-sample overfit tests, choose the final learning rate, crop size, batch, and budget on Vegas val only, and freeze them for matched comparisons.
+   In Mean Teacher only the Student uses SGD. The Teacher is updated by EMA and has no optimizer.
+   SimCLR pretraining for C/D also uses SGD. Record the pretraining learning rate, momentum, and schedule separately. Choose them only on the Vegas train/val range. C and D share the same pretraining checkpoint and config.
+   When a new stage starts from pretraining or from a B checkpoint, copy only the required weights and create a new SGD.
+   F and B-continued start from the same B weights, both create a new SGD, both reset the stage schedule, and both use the same extra budget.
+   Load SGD optimizer state and the iteration count only when resuming the same interrupted run, and check the optimizer, schedule, model, and data config.
+   Do not load AdamW state into SGD. An old checkpoint without optimizer metadata is not a valid --resume input.
+   run_config.json and the checkpoint must record the optimizer name, initial learning rate, momentum, weight_decay, dampening, nesterov, foreach, the learning-rate schedule, and the training budget.
+   Remove temporary per-layer gradient, second-moment, and parameter scans and large CPU copies. Keep basic checks that data are legal, labels are valid, and the loss is finite. Do not hide a failure by deleting every check or by clipping a negative second moment.
+   AdamW second moments have been observed to go negative on this TPU, with NaN parameters. The user reported that an SGD test did not reproduce it. The cause is not confirmed. Do not describe it as a proven exploding gradient or as an XLA compiler defect.
+
+9. Data quality and limits on the conclusions
+1. The existing SpaceNet preprocessing estimates percentile-stretch parameters from every downloaded image.
+   A formal experiment should split the data first, estimate parameters on the training partition only, and then apply them to validation and test.
+   If only the existing PNGs can be used and preprocessing cannot be repeated, disclose that limit.
+2. The existing block split is not the same thing as a spatial buffer. Check and implement the isolation that is required.
+   If the split changes, update every experiment, save a new version, and recount.
+3. A 120-image development subset is enough to check the pipeline. With few samples, SimCLR and semi-supervision are not guaranteed to help.
+4. NC and Vegas differ in region, imaging conditions, and annotation. Read failure cases when cross-domain performance drops.
+5. Footprint metrics measure agreement with a building proxy label. They do not mean that true roof area or solar capacity has been validated.
+
+10. Expected deliverables
+A data check report, a locked training environment, the label-conversion script, the L/U manifest, the model config, the Mean Teacher implementation, the optional SimCLR implementation, train/val/test/resume commands, the best checkpoint of each group, a metric table, NC prediction comparison figures, and a run guide in English.
+
+Plan status
+This file summarizes the experimental design. The user reported that experiment A's SGD test did not reproduce NaN, but the formal A–F comparison, the full accuracy results, and the optimizer root cause were not yet verified. This edit did not run training on a TPU.
+The plan was written from the repository code read at the time and from that discussion. Recheck the actual data and the runtime environment before running.
+
+References
+Project: https://github.com/Parautilitarian/Roof-Solar-Segmentation
+MMSegmentation: https://github.com/open-mmlab/mmsegmentation

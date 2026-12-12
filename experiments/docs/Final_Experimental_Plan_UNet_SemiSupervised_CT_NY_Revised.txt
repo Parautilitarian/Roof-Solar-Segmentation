@@ -1,0 +1,340 @@
+Final experimental plan (revised): U-Net solar PV segmentation, semi-supervised learning, and CT/NY cross-domain evaluation
+
+Revision note
+This file was compiled on 2026-12-07 from a review of Final_Experimental_Plan_UNet_SemiSupervised_NC.txt. The original file is kept unchanged.
+Differences from the original plan are listed at the end under "Revision log." Counts are taken from stats.json, split.csv, and metadata.jsonl under data/processed, and from data/README_ZH.md, as of 2026-12-07. Conversion and the spatial audit are finished for CA, CT, and NY.
+
+1. Research questions
+Train a solar PV semantic segmentation model on California (CA) data and answer four questions:
+1. Few labels within CA: when labels are scarce, does Mean Teacher beat supervised learning on the small labeled set (B vs A)?
+2. Self-supervision within CA: does SimCLR pretraining improve segmentation, alone and combined with semi-supervision (C vs A; D vs B and vs C)?
+3. Direct transfer (protocol 1): how do models trained only on CA do on unseen regions of CT and NY? Report the two states separately.
+4. Unsupervised domain adaptation (protocol 2): after joint adaptation on unlabeled images from part of CT and part of NY, do the held-out regions of each state improve (F vs B-continued is the main comparison; B and B-BN are references)?
+5. Few-label target fine-tuning (protocol 3, optional): after fine-tuning the selected A–F models on a few labeled CT or NY tiles, how much do the held-out regions improve, and do differences among methods on CA survive fine-tuning (see section 6, "Protocol 3")?
+Each question is answered by a comparison that changes one factor. State whether that factor helps in that setting. Do not rank all methods together.
+E is a full-label reference and is not part of the method comparison. Report questions 1–2 separately from questions 3–4. If a method helps inside CA and fails after transfer, or the reverse, report that. Always report CT and NY separately.
+Under the current CA split (section 3.2), CA train is entirely Fresno, CA val is mostly Stockton, and CA test is Oxnard, Modesto, and a few Fresno tiles. Questions 1 and 2 therefore measure training in Fresno and testing in other California cities. Say that in the report. Do not describe the result as within one city.
+
+Questions and comparisons:
+   Question 1: B vs A (both use EMA weights; see section 2), answered on CA test.
+   Question 2: C vs A; D vs B; D vs C, answered on CA test.
+   Question 3: A through E on CT test and NY test, plus the pairwise comparisons above. E is the reference.
+   Question 4: F vs B-continued is the main comparison. F vs B is the total change. B-BN is the effect of updating normalization statistics only. Answered on CT test and NY test.
+   Question 5 (optional): after fine-tuning minus before, for each starting point; differences among starting points at the same label budget, and how those differences change; answered on CT test and NY test. CA test measures source forgetting.
+
+The source domain is California (CA). The target domains are Connecticut (CT) and New York (NY).
+Raw data live in data/CA, data/CT, and data/NY. Processed data live in data/processed/CA, CT, and NY. NY has its own directory and is not merged into CT.
+A through E train on CA only. CT and NY are independent cross-domain tests. F and B-BN also use the predefined adapt-subset images from both states, without labels.
+Optional protocol 3 (experiment G) uses labels from a few adapt tiles in both states. Report those results separately.
+The task is binary semantic segmentation of solar PV: background versus PV. Labels must cover real panels or array extent. Building footprints are not a substitute.
+If the annotation unit is an array, evaluate array coverage. Do not interpret the score as instance recognition of individual modules.
+
+2. Model and method
+Main model: U-Net.
+The first round uses the native MMSegmentation U-Net plus FCNHead, including an auxiliary head with weight 0.4.
+Semi-supervision: Mean Teacher. The Student is updated by gradients. The Teacher is an exponential moving average (EMA) of the Student parameters and normalization buffers.
+Every Mean Teacher group (B, D, B-continued, F) selects and evaluates the Teacher, and also records Student metrics as auxiliary.
+EMA policy: the Teacher is a weight average, and averaging itself can raise IoU. So that this gain is not credited to unlabeled data, A, C, and E keep an EMA copy with the same decay during training. That copy is not updated by gradients and has no optimizer.
+A, C, and E use the EMA weights as the main model and the raw weights as auxiliary. Comparisons such as B vs A and D vs C use EMA against EMA by default.
+Optional extension: SimCLR pretrains the U-Net downsampling encoder, then the weights move into a U-Net of the same structure. ResNet-50 weights cannot be loaded into the native U-Net.
+A comparison with the repository's original DeepLabV3+ ResNet-50 plan would use a separate U-Net with a ResNet-50 encoder, with the encoder definition held fixed. That extension is not mixed into the native U-Net group.
+
+3. Splits and labels
+1. CA (source, data/CA)
+   Raw data are Bradbury et al. (2016): 601 GeoTIFFs (Fresno 412, Stockton 94, Oxnard 75, Modesto 20), with 19,433 PV polygons on 463 of the images.
+   Fresno, Stockton, and Modesto are 5000×5000 at 0.3 m. Oxnard is 6000×4000 at 0.3048 m (1 foot).
+   The 138 images with no annotation are excluded. No annotation does not mean no PV (an unlabeled array is visible in Stockton 10sfg495985), and the coverage cannot be confirmed. 463 images are used.
+   Polygons are rasterized into masks of the same size and georeferencing as the image. The median registration residual is about 0.3 px. The original annotations are kept.
+   Annotation completeness: labeled images can still miss arrays. Before training, draw a fixed number of images at random from CA train and from CA val with a fixed seed (the count is chosen before the draw). Visually check for obvious unlabeled arrays and record the rate. The check describes data quality and helps interpret results. It does not edit labels and is not used for selection or tuning.
+2. CA split (finished; the city split was adopted on 2026-12-07)
+   Train/val/test are spatial blocks with a 50 m buffer, split seed 42, and target ratios 0.70/0.15/0.15. The spatial audit passed (minimum cross-split distance 1407 m). The result is train 300, val 87, test 76 (about 0.65/0.19/0.16).
+   Tiles in one city form one mosaic. All of the data collapse into 6 spatial blocks, so the split is close to a split by city:
+      train: Fresno 300 (1 spatial block)
+      val: Stockton 85, Fresno 2
+      test: Oxnard 50, Modesto 18, Fresno 8
+   CA val and CA test differ from the training set in city and imaging conditions. Oxnard also differs in size, resolution, and coordinate system.
+   This plan adopts that split and interprets questions 1 and 2 accordingly (section 1). Report CA test overall and by city.
+   Any later change to the split must be finished before any formal training, applied to every experiment, saved as a new version, and recounted.
+   L/U split: inside CA train, with a fixed seed. Seeds 42, 43, and 44 each have L = 60 images (20%) and U = 240. The U branch must not read masks. The manifest is shared by every experiment.
+   A seed fixes the L/U split, the initialization, the data order, and the augmentation randomness. Groups that share a seed share the L/U split and the initialization.
+   Label volume: 20% L is 60 images of 5000×5000, about 1.5 billion pixels, roughly 5,700 crops of 512×512 by area. That may not be "few labels."
+   During tuning (section 8.7), if A and E are close on CA val, 20% is near saturation and 10% and 5% are added to the main experiment.
+   Lower ratios are nested inside the same seed's 20% L (5% ⊂ 10% ⊂ 20%). U is the rest of CA train.
+   Whether to add them, the evidence, and the conclusion go in the tuning log, and the decision is made before any CA test, CT, or NY result is seen.
+3. Label encoding
+   Check the meaning of the raw annotations and the mask values in all three domains, then write a separate masks_mmseg/:
+   background 0, solar PV 1; reduce_zero_label=False, num_classes=2.
+   255 is used only for padding, low-confidence pseudo-labels, or other pixels that must be ignored.
+   If a raw mask uses 255 for PV, convert it to 1. Do not treat 255 as ignore.
+   (All three domains were converted this way. CA masks are rasterized from polygons. Any other value is an error. There is no "nonzero means 1" rule.)
+4. CT (target, data/CT)
+   87 JPG/PNG pairs, 2541×2541. JPG files have no georeferencing. "About 0.3 m" comes from the data description and was not verified from image coordinates. Positions come from ct_labeled_tile_boundaries_gcs.geojson.
+   tile_assignments.csv: train 57, valid 30 (valid also has density strata low 8, med 14, high 8). There is no separate test.
+   Protocol mapping: the original train set is CT adapt (unlabeled adaptation subset). The original valid set is CT test, used only for final evaluation, never for tuning.
+   Keep the original list and save the protocol mapping separately. "CT test" in this document means that fixed holdout.
+   Spatial isolation: 3 adapt tiles (795585_ne, 875635_ne, 935665_ne) are within 50 m of test and were removed from adapt.
+   The result is adapt 54 and test 30. The minimum cross-role distance is 1077.5 m. The audit passed. Adapt contains 9 empty masks.
+   Foreground share: test about 0.53%, adapt about 0.18%.
+   If an extended protocol needs CT val, hold it out of CT adapt by spatial group and remove it from adaptation training. Do not build a tuning set from the original valid tiles.
+   Do not reshuffle existing partitions. Do not build a validation set from CT test.
+5. NY (target, data/NY)
+   667 JPEG 2000 orthoimages, Queens, New York City, 2018, 4 bands (R, G, B, NIR), 5000×5000, 0.5 ft (about 0.15 m), with PNGs under mask/, LabelMe JSON under json/ (197 files have no polygon), and shapefile/.
+   Bands 1, 2, and 3 are RGB. Near-infrared is dropped, to match CA and CT. Tiles with no polygon are treated as confirmed-empty masks.
+   Resolution: NY is always downsampled by 2 to 0.3048 m (2500×2500). Masks use a majority rule inside each block.
+   This is the only resampling among the three domains. The factor and the resolutions before and after are recorded in metadata.jsonl and stats.json.
+   Split (finished): tiles are split by column into west and east. The west half is NY adapt and the east half is NY test. Adapt tiles within 50 m of test are removed as a buffer. The result is adapt 297, test 336, and 34 excluded. The spatial audit passed (minimum cross-role distance about 744 m). PV pixel share is about 0.108% on adapt and 0.095% on test. Empty masks: adapt 106, test 82. The split is fixed and must not be redrawn from test results.
+   The west and east halves may differ systematically in building type and density. NY test has about 11 times as many pixels as CT test.
+   If an extended protocol needs NY val, hold it out of NY adapt spatially and remove it from adaptation training.
+6. Resolution
+   CA is 0.3 m (Oxnard 0.3048 m), CT is about 0.3 m, and NY is 0.3048 m after downsampling. The three differ by less than 2%.
+   Apart from the fixed NY downsampling, nothing is scaled, resampled, or cropped. Cross-domain differences come mainly from region, building type, imagery source, and compression (CT is JPG), not from scale.
+7. Target isolation
+   CT adapt and NY adapt are only part of each target domain. CT test and NY test are strictly separated in space from the adapt sets.
+   Unlabeled CT and NY training branches do not read masks. Existing PV labels are hidden during training and used only under the evaluation protocol.
+   The only exception is optional protocol 3: it reads masks for a fixed handful of adapt tiles. Test-tile labels never enter training.
+   "Training does not use labels" is not the same statement as "the data have no labels." Samples without a reference PV mask cannot be used for quantitative evaluation.
+
+4. Experiment groups
+Matched comparisons share the architecture, the label split, the segmentation budget, the crop rule, the supervised loss, and the evaluation code.
+
+A: few-label supervised baseline
+   Initialization: random.
+   Training: CA L only, with real masks. An EMA weight copy is kept.
+   Role: the few-label baseline.
+
+B: CA semi-supervision
+   Initialization: the same initial weights as A for the same seed.
+   Training: CA L + U with Mean Teacher. Select and evaluate the Teacher.
+   Role: compared with A, the value of unlabeled CA images.
+
+C: SimCLR plus few-label supervision (extension)
+   Pretraining: CA train L + U images only, no labels. Record the SimCLR batch size and the number of negatives per sample.
+   Fine-tuning: the encoder loads SimCLR weights. The remaining parameters match A's initial weights for the same seed. CA L only, with real masks. An EMA copy is kept.
+   Role: compared with A, the value of self-supervised pretraining.
+
+D: SimCLR plus CA semi-supervision (extension)
+   Initialization: the encoder uses the same SimCLR weights as C for the same seed. The remaining parameters match B's initial weights for the same seed.
+   Training: CA L + U with Mean Teacher.
+   Role: compared with B and C, the value of the combination.
+
+E: full-label supervised reference
+   Initialization: the same initial weights as A for the same seed.
+   Training: all of CA train and its real labels. An EMA copy is kept.
+   Role: a full-label reference. It is not guaranteed to be an upper bound and is not part of the method comparison.
+
+B-continued: continued-training control (protocol 1)
+   Initialization: B's selected checkpoint for the same seed (best Teacher on CA val).
+   Training: continue CA L + U semi-supervision for the same extra iterations as F, with the same labeled/unlabeled batch size and crop size as F. CA data only.
+   Role: controls the extra compute used by F.
+
+F: joint CT + NY unsupervised adaptation (protocol 2)
+   Initialization: the same B checkpoint as B-continued.
+   Training: CA L supplies the supervised signal. CT adapt and NY adapt supply the unlabeled signal. One model is adapted jointly.
+   Mean Teacher. CT and NY masks are not used in training. Test images from either state are not used.
+   Target sampling starts at CT:NY = 1:1 and may be realized across batches. Fix the ratio before training and record the number of images actually seen from each domain.
+   Record unsupervised loss, valid pseudo-label fraction, and foreground fraction for each domain, so the larger domain does not silently dominate.
+   Interpretation: F does not use CA U. F and B-continued differ in whether unlabeled images come from CA U or from the target, at the same extra budget.
+   F vs B-continued therefore measures replacing source unlabeled data with target unlabeled data. It does not measure adding target data on top of source unlabeled data. Say that in the report.
+
+B-BN: normalization-statistics-only reference (protocol 2)
+   Initialization: the same B checkpoint as F.
+   Procedure: no gradient updates. Re-estimate every BN layer's statistics by a cumulative average on CT adapt and NY adapt images. The two domains alternate 1:1, 200 batches each, batch size 4, random 512 crops, no labels. The counts are fixed before training.
+   Role: BN statistics also absorb target data during F. B-BN separates how much of F's change comes only from those statistics.
+
+Optional ablations F-CT and F-NY: each uses only that state's adapt subset, starts from the same B weights, and uses the same extra budget. Evaluate each ablation on both fixed test sets, to separate single-domain adaptation from joint adaptation.
+If the design is later extended to D, add D's adaptation and continued-training control on the same principle.
+
+5. Training details
+1. Class imbalance and crop sampling
+   CA PV pixel share is very low: train about 0.077%, val about 0.064%, test about 0.086% (CT test about 0.53%).
+   A sample (seed 42's L, 1,200 random 512 crops) found PV in about 19% of crops. At batch size 4, about 42% of batches contain no PV pixel. Pseudo-labels will also be almost all background. Fix one rule before training, choose it on CA val, and use it unchanged for every labeled branch of A through F:
+   (1) Labeled crops are foreground-aware. With probability p, a crop is centered on a random PV pixel plus a random offset. Otherwise the crop is uniform. p is a hyperparameter. p = 0 is uniform cropping.
+   (2) The supervised loss is one of two-class cross-entropy, CE + Dice, or class-weighted cross-entropy.
+   Unlabeled branches (CA U, CT adapt, NY adapt), B-BN, and SimCLR must not use the mask to choose a crop location. They crop uniformly. Using the mask would leak labels through the crop position.
+2. Mean Teacher
+   Labeled branch: the Student is trained against the real mask.
+   Unlabeled branch: the Teacher's weakly augmented prediction makes pseudo-labels. The Student learns them on the strong view.
+   Total loss: L_total = L_sup + lambda_u(t) * L_unsup.
+   L_unsup is cross-entropy on high-confidence pixels only. Background and PV have separate confidence thresholds (both start at 0.95). Low-confidence pixels are set to 255.
+   lambda_u ramps up early so the model first learns a basic segmentation.
+   In the first version the Teacher and Student share the geometric transform and differ only in color-augmentation strength, so pixels stay aligned.
+   If a later version uses different geometry or CutMix, the pseudo-labels and the valid-pixel mask must be transformed with the image.
+   The Teacher uses stop-gradient and eval mode. Normalization buffers and the EMA update must be handled explicitly.
+   Record the valid pseudo-label pixel fraction, the PV fraction among them, and the supervised and unsupervised losses. If the PV fraction stays near 0, write a warning to the log so the run does not silently learn only background. The default warning threshold is 0.01%. The true CA train PV share is about 0.077%. The old default of 0.1% is above the true share and would warn incorrectly. The warning only writes a log line. It does not change training.
+   If a batch has no valid pseudo-label, the unsupervised loss returns zero and must not produce NaN.
+   The threshold, EMA decay, and unsupervised loss weight are hyperparameters to be checked. They are not assumed to be optimal.
+
+6. Evaluation protocol and checkpoint selection
+Protocol 1: direct cross-domain test
+   A/B/C/D/E do not use any CT or NY image in training or SimCLR. B-continued also uses only CA.
+   A through E select checkpoints and hyperparameters by PV IoU on CA val (EMA weights for A, C, and E; the Teacher for B and D).
+   Predict on the fixed CT test and NY test holdouts. This measures CA → CT and CA → NY generalization.
+
+Protocol 2: joint CT + NY unsupervised adaptation
+   F, B-BN, and the optional ablations use CT adapt and NY adapt images as unlabeled target data. F keeps the CA L supervised signal.
+   Fix the adaptation budget and the two-domain sampling ratio in advance. Do not tune on CT or NY labels.
+   CT test and NY test images and labels do not enter training, pretraining, statistic estimation, or model selection.
+   If CT val or NY val labels are used for tuning or selection, declare that protocol as "uses target validation labels." Do not mix it with the main protocol, which uses no target labels.
+   Compare B, B-continued, B-BN, F, and the optional ablations on the same CT test and NY test.
+   Results on the adapt set are not unseen-region test results, and adapted results are not zero-shot cross-domain generalization.
+
+Protocol 3 (optional): few-label target fine-tuning (experiment G)
+   Purpose: after a few CT or NY labels are available, how much does fine-tuning the selected A–F models improve cross-region prediction; do differences among methods on CA survive; and roughly how many target labels match the gain from unsupervised adaptation (F).
+   Starting points: the same main models as final evaluation (A, C, and E: best EMA on CA val; B and D: best Teacher on CA val; B-continued and F: last-step Teacher). Add a random-initialization control, scratch, with the same initial weights as A for that seed, trained only on target labels.
+   Skip B-BN: fine-tuning updates BN statistics again and would erase the difference between B-BN and B.
+   Labels: draw only from adapt tiles. Split metadata by fg_pixels into a PV pool and an empty-mask pool. Shuffle each pool with a seed that depends on (seed, target domain). Default sampling is stratified: the number of empty tiles is k times the empty-tile fraction of adapt, rounded, and the rest are PV tiles. pv_only draws only PV tiles.
+   Budgets 5, 10, and 20 are nested. For a given seed and k, every starting point uses the same tiles. Each seed draws its own set.
+   Write the actual list to FT_ROOT/target_label_subsets.json and check it on every later run.
+   Budget: every starting point uses 10 tiles. B and scratch also run the 5, 10, and 20 curve. Fine-tune CT and NY separately.
+   Training: supervised fine-tuning, default 1000 steps (FT_ITERS; a new step count needs a new FT_ROOT). Batch size, learning rate, loss, foreground-crop probability, and EMA decay follow the formal experiment (read from A's run_config.json). Create a new SGD and reset polynomial decay.
+   There is no target validation set and no checkpoint selection. The main model is the EMA weights at the last step.
+   Evaluation: after fine-tuning, evaluate the matching target test with the same rule as final evaluation. The 10-tile runs also evaluate CA test, to measure source forgetting. Optionally evaluate the other target test, to see transfer to a second new region.
+   Reporting: keep this separate from protocols 1 and 2. Do not call it zero-shot cross-domain generalization, and do not rank it together with protocols 1 and 2. Main comparisons:
+     after minus before, for each starting point; differences among starting points at the same label budget (B vs A, C vs A, D vs B, D vs C, E vs A, B-continued vs B, F vs B-continued, F vs B, and each starting point vs scratch); how those differences change from before to after fine-tuning;
+     B fine-tuned with k labels versus F; the difference between adjacent budgets for the same starting point; the change in the CT/NY macro average.
+     Confidence intervals and paired differences use the same resampling units as protocols 1 and 2. Differences across the three seeds include both training randomness and which tiles were drawn.
+   Implementation: exp_G_target_finetune.py (one fine-tune and evaluation), run_finetune_v3.sh (the user decides whether to run it; it is not inside run_formal_v3.sh), and analysis/compute_finetune_statistics.py. Results are under FT_ROOT (default RUN_ROOT/finetune_v3.1).
+
+Checkpoint rule for B-continued and F
+   Main rule: the Teacher at the last step of the fixed extra budget. Secondary: the best checkpoint on CA val, reported as well.
+   Reason: selecting on the source validation set during adaptation favors source performance and can pick an early checkpoint before adaptation has moved the weights, which systematically understates the adaptation effect.
+   B-continued and F use the same rule.
+
+CA test and final evaluation
+   After every setting is fixed (hyperparameters, crop and loss rules, selection rule, label ratio, training budget) and all training has finished, evaluate the selected model of each group once on CA test, CT test, and NY test. Do not change any setting after that.
+   CA test answers questions 1 and 2. CA val is only for selection. Its score is not the final conclusion.
+   CA test results for B-continued, F, and B-BN are a reference for whether adaptation hurts source performance.
+
+7. Metrics and figures
+Prediction rule
+   CA val selection and every test set use the same rule: sliding-window inference on the full image, window 512, stride 256, average probabilities where windows overlap, and call a pixel PV when its probability is at least 0.5 (equivalent to argmax for two classes). No post-processing. Do not adjust the threshold on any test set.
+Pixel metrics (when a reference mask exists)
+   Main metric: PV IoU, pooled over all pixels of the evaluation set (accumulate TP, FP, and FN across images, then compute).
+   Secondary: PV Dice/F1, precision, recall, and mIoU. Do not report overall pixel accuracy alone.
+   The per-image IoU distribution is secondary. Empty-mask images are excluded from the per-image IoU mean and counted separately (an empty prediction is correct; otherwise record the false-alarm area).
+Array-level metrics (secondary)
+   Take 8-connected components of the reference mask and of the prediction. A reference array is detected when predicted PV covers at least 50% of its pixels. A predicted component is correct when at least 50% of its pixels overlap the reference. Report array recall and precision, and recall in small, medium, and large area bins. Bin edges are the tertiles of reference array area on CA train, fixed before training.
+How to report
+   Report CA test overall and by city (Oxnard, Modesto, Fresno). Report CT test and NY test separately. CT test may also be stratified by the original density_split.
+   For each group, report each seed, the mean, the standard deviation, and the number of test samples.
+   An equal-weight macro average of CT and NY may be added. Do not report only a score that pools every pixel and hides the gap between domains.
+   Paired comparisons: for each contrast (B vs A, and so on), report the difference at the same seed, and the mean and the sign agreement of the differences across the three seeds.
+Confidence intervals (required)
+   The standard deviation across seeds reflects only training randomness. A small test set (CT test has 30 images) also needs a test-sampling error.
+   Use a spatial-block bootstrap, 1000 repeats, a fixed resample seed, and the 2.5% and 97.5% percentiles.
+   Resampling unit: CT uses the spatial blocks in split.csv (25 test blocks). CA test has only 3 spatial blocks, and NY is one west/east split, so both have too few blocks. Use a fixed 3 km × 3 km grid from image coordinates, defined before evaluation.
+   For a paired difference, each resample uses the same units for both models.
+   Three seeds are not enough for a significance test. Describe the conclusion with the interval and the sign on each seed.
+When there is no reference mask
+   Visualization and manual review only. Do not report a credible IoU or Dice.
+   Probability maps and model confidence are not accuracy.
+Figures
+   Typical samples: before any prediction is seen, draw 5 images at random from each test set with a fixed seed.
+   Failures: using B's predictions, take several windows with the largest missed area and the largest false-alarm area in each image. These are for display and analysis. Do not change any setting because of them.
+   Display: a full-image thumbnail plus a native-resolution 512×512 window centered on a reference array or a failure region. Small arrays are not visible on the full image.
+   Each window shows the image, the reference mask (if any), the predicted mask, a contour overlay, and the PV probability map.
+   Cross-experiment comparison: on the same windows, show A, B, and E side by side (protocol 1) and B, B-continued, B-BN, and F (protocol 2).
+   Look for missed small panels or arrays, false alarms on roofs and skylights, false alarms on dark ground, and boundary shift.
+   In the failure analysis, separate true misses from suspected missing labels (an array that is clearly visible but absent from the reference mask). Suspected missing labels are described only. They do not change the metric.
+   Test results are for the final report. Do not keep adjusting the model from them.
+
+8. Run order and acceptance
+1. Check that data exist, images and labels match one to one, sizes agree, label values are legal, and the spatial-split audit passes. Finish the CA annotation-completeness spot check.
+   (Conversion and the spatial audit are finished for CA, CT, and NY.)
+2. Freeze the CA L/U list and the CT/NY adapt/test lists. Check that unlabeled branches do not read masks.
+3. Freeze and record a compatible Python, PyTorch, CUDA, MMCV, MMEngine, and MMSegmentation environment.
+4. Run A: a 20-iteration smoke test, validation, checkpoint save and restore, and inference.
+5. Overfit check: pick 4 to 8 images from L that contain PV, center crops on the PV region, and confirm that PV IoU on the training images rises clearly. Do not use crops with no PV. Otherwise you cannot tell whether the model learned PV.
+6. Run B and check each item: the EMA update matches the formula (parameters and normalization buffers); weak and strong views share geometry (pixel alignment); both class thresholds are applied correctly; the loss is 0 and is not NaN when there is no valid pseudo-label; log fields are complete.
+7. Tuning (CA val and seed 42 only): tuning runs must not read any CA test, CT, or NY data.
+   Shared settings (learning rate, crop probability p, supervised loss) are chosen once on A and used unchanged everywhere.
+   Mean Teacher settings (both thresholds, EMA decay, lambda_u and its ramp) are chosen on B and used unchanged for D, B-continued, and F. The EMA copies of A, C, and E use the same EMA decay.
+   SimCLR settings are chosen from the pretraining loss and from C's CA val, and used unchanged for D.
+   Write each group's candidate range and the number of tuning runs into the tuning log, and list them in the report.
+   Use the A–E gap to decide whether to add 10% and 5% label ratios (section 3.2).
+   Each tuning run is 200 steps (TUNE_ITERS=200, because of limited time). Formal training remains 8000 steps. Quantities that scale with the step count shrink by the same ratio: B's lambda_u ramp is 38 steps (1500 in the formal run), and C's SimCLR warm-up is 5 steps (200 in the formal run). CA val is evaluated only at the last step.
+   Short runs can favor settings that converge quickly, such as a larger learning rate. State in the report that tuning and formal training use different step counts.
+8. Finish A/B/E. Finish C/D if time allows.
+9. Finish B-continued, F, and B-BN, and the optional F-CT and F-NY.
+10. After every setting is fixed, evaluate CA test, CT test, and NY test once.
+11. Collect metrics, confidence intervals, configs, the environment, the tuning log, training logs, and prediction figures. Do not describe a step that was not run as a verified result.
+12. Optional: after final evaluation, run run_finetune_v3.sh (protocol 3) and summarize it separately.
+
+Segmentation training settings:
+   Crop 512×512. Start batch size at 4 and adjust for memory (semi-supervision uses 4 labeled and 4 unlabeled).
+   A, B, C fine-tuning, D, and E are 8000 iterations. B-continued and F add 8000 iterations after B. SimCLR pretraining is 8000 iterations.
+   Formal training validates on CA val every 400 iterations (20 times per run). Tuning runs validate only at the last step (200 steps).
+   The 20-step smoke test and the 200-step overfit check are diagnostic exceptions.
+   Semi-supervised training records labeled and unlabeled batch sizes and the number of images actually processed.
+   Batch size, optimizer, learning rate, and training budget are fixed after validation. Do not adjust them on a test set.
+   With a small single-device batch, check that the normalization layer is compatible. Do not assume every official multi-device config runs unchanged.
+   If memory is short, lower the batch or the crop, and change every matched experiment the same way.
+
+Optimizer requirements (updated 2026-12-03; unchanged in this draft):
+   Segmentation training for A/B/C/D/E/F and B-continued uses torch.optim.SGD.
+   Current baseline: lr=0.001, momentum=0.0, dampening=0.0, weight_decay=0.0001, nesterov=False, foreach=False. Do not use AdamW, and do not use eps or betas.
+   The learning rate is polynomial per step: lr(step)=lr0*(1-(step-1)/max_iters)^0.9. There is no warmup. Each step clears gradients, backpropagates once, and updates parameters once.
+   This configuration is a stable starting point, not a verified optimum. After smoke and small-sample overfit tests, choose the final learning rate, crop size, batch, and budget on CA val only, and freeze them for matched comparisons.
+   In Mean Teacher only the Student uses SGD. The Teacher is updated by EMA and has no optimizer.
+   SimCLR pretraining for C/D also uses SGD. Record the pretraining learning rate, momentum, and schedule separately. Choose them only on the CA train/val range. C and D share the same pretraining checkpoint and config.
+   When a new stage starts from pretraining or from a B checkpoint, copy only the required weights and create a new SGD.
+   F and B-continued start from the same B weights, both create a new SGD, both reset the stage schedule, and both use the same extra budget.
+   Load SGD optimizer state and the iteration count only when resuming the same interrupted run, and check the optimizer, schedule, model, and data config.
+   Do not load AdamW state into SGD. An old checkpoint without optimizer metadata is not a valid --resume input.
+   run_config.json and the checkpoint must record the optimizer name, initial learning rate, momentum, weight_decay, dampening, nesterov, foreach, the learning-rate schedule, and the training budget.
+   Remove temporary per-layer gradient, second-moment, and parameter scans and large CPU copies. Keep basic checks that data are legal, labels are valid, and the loss is finite. Do not hide a failure by deleting every check or by clipping a negative second moment.
+   AdamW second moments have been observed to go negative on this TPU, with NaN parameters. The user reported that an SGD test did not reproduce it. The cause is not confirmed. Do not describe it as a proven exploding gradient or as an XLA compiler defect.
+
+9. Data quality and limits on the conclusions
+1. If normalization, percentile stretch, or any other data statistic is needed, split the data first and estimate the statistic only on partitions that training is allowed to see.
+   The direct-transfer protocol uses CA train statistics only. If adaptation uses CT adapt or NY adapt statistics, record them per domain. Validation and test do not enter the estimate.
+   Image normalization currently uses the fixed ImageNet mean and standard deviation. It is not estimated from any split.
+2. A geographic grouping is not the same thing as a spatial buffer. Check whether raw images, crops, and PV arrays cross partitions, and enforce the isolation that is required.
+   If the split changes, update every experiment, save a new version, and recount.
+3. CA uses 463 labeled images, and the PV pixel share is under 0.1%. CT adapt has 9 empty masks. NY empty masks are 106 on adapt and 82 on test.
+   With few samples or very few PV pixels, SimCLR and semi-supervision are not guaranteed to help. Record the foreground fraction and the empty-sample fraction.
+4. CA, CT, and NY differ in region, building type, imaging conditions, compression, and annotation source (CA is rasterized polygons, CT is a ready-made PNG mask, NY is LabelMe polygons).
+   When annotation style differs (how tightly an array is drawn, whether gaps between modules are included), part of a cross-domain IoU gap comes from annotation style. Keep the class definition fixed and read the failure cases.
+5. CA val and CA test come from different cities than CA train, so conclusions inside CA are cross-city conclusions. The CA val used for selection is mostly Stockton, so the selected model may favor scenes that look like Stockton.
+6. The metrics measure agreement between PV or array coverage and the reference labels. They do not by themselves prove module counts, installed capacity, or energy generation.
+
+10. Expected deliverables
+A data check report (including the CA annotation-completeness spot check), a locked training environment, the label-conversion script, the L/U manifest (and the nested 10% and 5% lists if they are used), the model config, the Mean Teacher implementation, the optional SimCLR implementation, the B-BN implementation, train/val/test/resume commands, the tuning log, the selected checkpoint of each group (including EMA weights), a metric table (CA test overall and by city, CT test, NY test; pixel metrics and array metrics; each seed, mean, standard deviation, paired differences, and confidence intervals), CT and NY prediction figures by domain (typical samples, failures, local windows, cross-experiment comparisons), the adapt/test lists for both target domains, and a run guide in English.
+
+Plan status
+This revision was written on 2026-12-07. No training had been run. Conversion and the spatial audit are finished for CA, CT, and NY.
+Training budget: the original plan used 4,000 iterations for the first round. The v3 code was changed to 8,000 at the user's earlier request. This draft uses 8,000.
+An earlier report that experiment A's SGD test did not reproduce NaN is a historical result. It does not mean the new CA/CT/NY data have been validated.
+The formal A–F comparison on the new data, the full accuracy results, and the optimizer root cause were not yet verified when this draft was written. Recheck the actual data and the runtime environment before running.
+
+References
+Project: https://github.com/Parautilitarian/Roof-Solar-Segmentation
+MMSegmentation: https://github.com/open-mmlab/mmsegmentation
+
+Revision log (relative to the original plan)
+1. The filename changed from "NC cross-domain evaluation" to "CT/NY cross-domain evaluation," matching the contents.
+2. The research questions now map to comparisons. There is no overall ranking. E is only a reference. Within-CA conclusions and transfer conclusions are reported separately.
+3. CA, CT, and NY counts, exclusion rules, the resolution alignment, and the NY split were updated from the generated data.
+4. The CA split is recorded as close to a split by city. Questions 1 and 2 are described as cross-city within CA. CA test is reported by city.
+5. A one-shot CA test evaluation was added for questions 1 and 2. CA val is only for selection.
+6. A label-budget rule was added: when A and E are close, nested 10% and 5% ratios are included.
+7. The EMA policy was unified: A, C, and E keep an EMA copy. Mean Teacher groups select and evaluate the Teacher.
+8. C's and D's non-encoder parameters are initialized to match A and B of the same seed. SimCLR batch size and the number of negatives are recorded separately.
+9. F vs B-continued is defined as a replacement of the unlabeled-data source. B-BN was added as a reference.
+10. The main selection rule for B-continued and F is the last step of the fixed budget. The best CA val checkpoint is secondary.
+11. Class imbalance: foreground-aware crops and the supervised loss for labeled branches are chosen once on CA val. Unlabeled branches must not crop by the mask. Pseudo-labels use two class thresholds.
+12. The overfit check uses crops that contain PV. B's acceptance checks are listed item by item.
+13. Tuning uses only CA val and seed 42. Shared settings and method-specific settings are assigned to specific groups. The number of tuning runs is recorded.
+14. The prediction rule, how IoU is pooled, and the empty-mask rule are written down. Array-level metrics were added.
+15. Confidence intervals are required, with the resampling unit specified. Paired differences are reported.
+16. Figures specify how typical samples and failures are chosen, the local window, and the cross-experiment comparison, and they separate suspected missing labels.
+17. A CA annotation-completeness spot check was added.
+18. Evaluation order: after every setting is fixed, the three test sets are evaluated once.
+19. The training budget changed from 4,000 iterations in the first round to 8,000 per stage, matching the v3 code.
+20. Optional protocol 3 (experiment G) was added: the selected A–F models and a random-initialization control are fine-tuned for 1000 steps on labeled target adapt tiles (10 tiles for every starting point; B and the random initialization also use 5 and 20) and then evaluated on CT and NY separately. It is launched separately and reported separately (2026-12-07).
+21. Tuning runs changed from 8000 steps to 1000. B's ramp and C's SimCLR warm-up shrink in proportion. Formal training remains 8000 steps (2026-12-07).
+22. The formal CA val interval changed from 200 steps to 400, to spend less time on validation. The number of selection candidates changed from 40 to 20 (2026-12-07).
+23. The warning threshold for pseudo-labels that contain almost no PV changed from 0.1% to 0.01% (the true CA train PV share is about 0.077%). The warning setting no longer affects resume (2026-12-07).
+24. On the course TPU (torch_xla 2.6), native BatchNorm running variance became negative (minimum −1.58 after 20 steps) and eval-mode predictions were all NaN. Every earlier TPU validation result (tuning, formal, overfit check) is void. BatchNorm was replaced by a two-pass float32 implementation (StableBatchNorm2d; the same definition as PyTorch, parameter names unchanged). The training spec became v3.2, and old runs are not mixed with new runs. The same diagnosis showed that the model barely updates at momentum 0 (2026-12-07).
+25. Because of limited time, tuning runs changed from 1000 steps to 200, with a 38-step ramp, a 5-step SimCLR warm-up, and CA val evaluated only at the last step (2026-12-07).
+26. After the switch to StableBatchNorm2d, a long TPU run (formal A at step 1600) still produced a negative BatchNorm running variance and NaN evaluation. Training loss and gradients were finite. In-place updates of running state on this TPU are unreliable, in the same family as the earlier negative AdamW second moments. Every run switched to GroupNorm (32 groups, no running statistics, the same computation in train and eval). B-BN no longer applies and was cancelled. Protocol 2 uses F vs B-continued as the main comparison and F vs B as the total change (2026-12-08).

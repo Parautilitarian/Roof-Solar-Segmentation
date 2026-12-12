@@ -1,0 +1,66 @@
+{
+  "source": "B",
+  "ft_domain": "NY",
+  "label_budget": 20,
+  "seed": 42,
+  "domain": "NY",
+  "checkpoint_sha256": "d04ab9d2e35bb6ae07d503b697c66c4ae51dca3c6bb515dd68f0c7380d809f79",
+  "settings": {
+    "tile": 512,
+    "stride": 256,
+    "threshold": 0.5,
+    "coverage": 0.5,
+    "size_bins": [
+      161.0,
+      305.3333333333321
+    ],
+    "max_eval_images": 0
+  },
+  "data_signature": {
+    "split.csv": "44583975e3742679979ce4258c5887a1ba5655845e1b6575e7ab820a20fec299",
+    "pv_dataset.json": "b6d060d3ff67a5f7b8a552f8274162556f15863a0bb8e82b8c9fc32305ebac8f",
+    "stats.json": "526114d9466dc36678a86ceb5b9b2292e55425aca273a8cab32528e9ff10fa82",
+    "metadata.jsonl": "f477b80091ed9d519c22a8d5f7837ee1dc455043c321342d4c86fe75dde2936e",
+    "adaptation_images.json": "4313e8313796733f23bb0bb0f79fef862374a804a558c79d91673e601622f4c0",
+    "test_samples.json": "7b34727ce9957c5a6a5d39e67449ef3506053d231fc271db27dbb818aa126324"
+  },
+  "metrics": {
+    "pv_iou": 0.20161443275717128,
+    "pv_dice": 0.33557258844595556,
+    "pv_f1": 0.33557258844595556,
+    "pv_precision": 0.5815954594296192,
+    "pv_recall": 0.23581823477949357,
+    "miou": 0.6003621099110639,
+    "tp": 471981,
+    "fp": 339547,
+    "fn": 1529480,
+    "tn": 2097658992,
+    "samples": 336,
+    "array_recall": 0.07670709793351303,
+    "array_precision": 0.2628507918866352,
+    "array_recall_by_size": {
+      "small": 0.04797047970479705,
+      "medium": 0.06764705882352941,
+      "large": 0.206143896523848
+    },
+    "array_counts": {
+      "n_ref": 8904,
+      "n_ref_detected": 683,
+      "n_pred": 14396,
+      "n_pred_correct": 3784,
+      "n_ref_by_bin": [
+        4607,
+        3060,
+        1237
+      ],
+      "detected_by_bin": [
+        221,
+        207,
+        255
+      ]
+    },
+    "empty_reference_images": 82,
+    "empty_reference_correct": 40
+  },
+  "seconds": 525.5
+}

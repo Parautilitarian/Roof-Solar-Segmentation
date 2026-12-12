@@ -1,0 +1,110 @@
+{
+  "type": "EncoderDecoder",
+  "backbone": {
+    "type": "UNet",
+    "in_channels": 3,
+    "base_channels": 64,
+    "num_stages": 5,
+    "strides": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "enc_num_convs": [
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "dec_num_convs": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "downsamples": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "enc_dilations": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "dec_dilations": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "with_cp": false,
+    "conv_cfg": null,
+    "norm_cfg": {
+      "type": "GN",
+      "num_groups": 32,
+      "requires_grad": true
+    },
+    "act_cfg": {
+      "type": "ReLU"
+    },
+    "upsample_cfg": {
+      "type": "InterpConv"
+    },
+    "norm_eval": false
+  },
+  "decode_head": {
+    "type": "FCNHead",
+    "in_channels": 64,
+    "in_index": 4,
+    "channels": 64,
+    "num_convs": 1,
+    "concat_input": false,
+    "dropout_ratio": 0.1,
+    "num_classes": 2,
+    "norm_cfg": {
+      "type": "GN",
+      "num_groups": 32,
+      "requires_grad": true
+    },
+    "align_corners": false,
+    "loss_decode": {
+      "type": "CrossEntropyLoss",
+      "use_sigmoid": false,
+      "loss_weight": 1.0,
+      "avg_non_ignore": true
+    }
+  },
+  "auxiliary_head": {
+    "type": "FCNHead",
+    "in_channels": 128,
+    "in_index": 3,
+    "channels": 64,
+    "num_convs": 1,
+    "concat_input": false,
+    "dropout_ratio": 0.1,
+    "num_classes": 2,
+    "norm_cfg": {
+      "type": "GN",
+      "num_groups": 32,
+      "requires_grad": true
+    },
+    "align_corners": false,
+    "loss_decode": {
+      "type": "CrossEntropyLoss",
+      "use_sigmoid": false,
+      "loss_weight": 0.4,
+      "avg_non_ignore": true
+    }
+  },
+  "train_cfg": {},
+  "test_cfg": {
+    "mode": "whole"
+  }
+}
